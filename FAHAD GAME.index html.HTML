@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FAHAD BATTLE ROYALE — BANGLADESH 4K EDITION</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#0b1118;color:#fff;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden}
+#gameCanvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;z-index:1}
+
+button{cursor:pointer;border:1px solid #ffffff44;border-radius:8px;font-weight:700;padding:8px 12px;color:#fff;background:linear-gradient(180deg,#2b435a,#182838);transition:transform .12s,filter .12s,box-shadow .12s}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Login, emotes and map selection */
+#loginScreen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#25466a,#07111f 70%);padding:18px}
+.login-card{width:min(420px,94vw);padding:28px;text-align:center;background:#101e30f2;border:2px solid #ffd65a;border-radius:18px;box-shadow:0 15px 55px #000b}
+.login-card h1{color:#ffd65a;margin:0 0 8px}.login-card p{color:#cbd5e1}
+.login-card input{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #64748b;background:#0b1522;color:white}
+.login-card button{width:100%;margin-top:9px;padding:12px}
+#loginNote{font-size:11px;color:#fcd34d}
+#emoteQuick{display:none;position:fixed;right:14px;bottom:160px;z-index:14;pointer-events:auto}
+#emoteQuick button{background:#6b21a8;border-color:#e9d5ff;font-size:19px}
+.area-tag{font-size:12px;color:#a5f3fc}
+
+#toast{position:fixed;top:76px;left:50%;transform:translateX(-50%) translateY(-20px);background:linear-gradient(135deg,#182638f5,#2c1b3ef5);border:2px solid #ffd65a;color:#fff5c0;padding:10px 22px;border-radius:12px;font-weight:700;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:all .25s ease;box-shadow:0 8px 25px #000a;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Battle HUD */
+#hud{display:none;position:fixed;top:12px;left:12px;right:12px;justify-content:space-between;align-items:flex-start;pointer-events:none;font-weight:700;text-shadow:0 2px 5px #000;z-index:10;gap:10px;flex-wrap:wrap}
+.hud-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hud-pill{background:#0e1722cc;border:1px solid #ffffff33;padding:7px 12px;border-radius:10px;backdrop-filter:blur(4px);font-size:13px;display:flex;align-items:center;gap:6px}
+#healthPill{border-color:#4dff7c66;color:#66ff8c}
+#armorPill{border-color:#4dc3ff66;color:#70d4ff}
+#weaponPill{border-color:#ffd65a66;color:#ffe27a}
+#zoneWarning{display:none;position:fixed;top:74px;left:50%;transform:translateX(-50%);background:#b91c1cdd;border:2px solid #ff8a8a;padding:8px 20px;border-radius:10px;font-weight:900;font-size:15px;letter-spacing:1px;z-index:12;animation:pulseWarn .7s infinite alternate}
+@keyframes pulseWarn{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
+
+/* Minimap */
+#minimapWrap{display:none;position:fixed;top:64px;right:12px;width:136px;height:136px;border-radius:14px;overflow:hidden;border:2px solid #ffd65a99;background:#0a131ccc;box-shadow:0 4px 18px #000a;z-index:10;pointer-events:none}
+#minimap{width:100%;height:100%;display:block}
+#help{position:fixed;bottom:8px;left:14px;font-size:12px;color:#d6e4f0;background:#0b121abb;padding:5px 10px;border-radius:6px;pointer-events:none;z-index:10;display:none}
+
+/* Lobby Overlay */
+.lobby{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;z-index:5}
+.lobby > *{pointer-events:auto}
+.topbar{height:64px;background:linear-gradient(180deg,#0c141eee,#121e2ccc);border-bottom:1px solid #ffffff22;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;gap:8px;backdrop-filter:blur(6px)}
+.profile{display:flex;align-items:center;gap:10px}
+.profile small{display:block;font-size:11px;color:#b8c9da;margin-top:2px}
+.avatar{background:linear-gradient(135deg,#f5c45e,#b7791f);border:2px solid #fff3b0;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;font-size:20px;box-shadow:0 0 12px #f5c45e66}
+.currency{background:#182330ee;border:1px solid #ffd65a44;padding:8px 14px;border-radius:10px;color:#ffdf6b;font-size:13px;font-weight:700;display:flex;gap:12px;align-items:center}
+.settings{font-size:24px;cursor:pointer;padding:6px;border-radius:8px;background:#1a2838;border:1px solid #ffffff22}
+
+.left-menu{position:fixed;left:12px;top:76px;display:flex;flex-direction:column;gap:6px;z-index:6}
+.left-menu button,.right-menu button{background:linear-gradient(90deg,#142232eb,#1d3147eb);border:1px solid #63b3ed44;color:#fff;font-size:12px;padding:9px 10px;width:136px;text-align:left;box-shadow:0 4px 10px #0006}
+.left-menu button:hover{border-color:#ffd65a}
+
+/* Free Fire Style 4-Slot Squad Strip */
+.squad-bar{position:fixed;left:50%;top:74px;transform:translateX(-50%);display:flex;gap:8px;z-index:6;flex-wrap:wrap;justify-content:center;max-width:66vw}
+.squad-slot{background:#0e1824d8;border:1px solid #63b3ed55;border-radius:10px;padding:6px 10px;min-width:116px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;backdrop-filter:blur(5px)}
+.squad-slot.filled{border-color:#4ade8099;background:#10242bd8}
+.squad-slot .slot-plus{color:#ffd65a;font-weight:900;cursor:pointer;background:#1e344a;border:1px solid #ffd65a55;border-radius:6px;padding:2px 6px;font-size:10px}
+.squad-slot .slot-kick{color:#fca5a5;background:#7f1d1d99;border:1px solid #f8717166;border-radius:5px;padding:1px 5px;font-size:10px}
+
+/* Center Character Pedestal Controls */
+.hero-ui{position:fixed;left:50%;bottom:94px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;z-index:6;pointer-events:auto}
+.drag-hint{font-size:11px;color:#ffe699;background:#0c141eaa;padding:3px 10px;border-radius:20px;border:1px solid #ffd65a44}
+.character-name{font-size:19px;font-weight:900;color:#ffd65a;text-shadow:0 2px 10px #000;letter-spacing:1px}
+.character-sub{font-size:11px;color:#9ad8ff;background:#0e1926cc;padding:2px 10px;border-radius:6px}
+.character-buttons{display:flex;gap:14px;margin-top:2px}
+.character-buttons button{padding:6px 16px;background:#162536dd;border:1px solid #ffd65a66;font-size:14px}
+
+/* Right Roster & Quick Invite Panel */
+.right-menu{position:fixed;right:12px;top:76px;width:196px;padding:10px;background:#0f1924e6;border:1px solid #ffffff28;border-radius:12px;font-size:11px;z-index:6;backdrop-filter:blur(6px)}
+.right-menu h3{color:#ffd35b;margin:0 0 6px;font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.quick-invite-row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:7px}
+.quick-invite-row button{width:auto;padding:4px 2px;text-align:center;font-size:10px;background:#1e3650;border-color:#ffd65a66}
+.roster-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto}
+.roster-row{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#142232aa;border:1px solid #ffffff1a;border-radius:7px;padding:5px 6px}
+.roster-name{font-weight:700;color:#e2e8f0;white-space:nowrap}
+.roster-invite{width:auto !important;padding:3px 7px !important;font-size:10px !important;text-align:center !important}
+.roster-invite.in-squad{background:#15803d !important;border-color:#86efac !important}
+.right-menu .manage-btn{width:100%;margin-top:7px;text-align:center;background:linear-gradient(135deg,#2b6cb0,#1e4e8c);font-size:11px;padding:7px}
+
+.bottom-menu{position:fixed;bottom:14px;left:156px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;z-index:6;pointer-events:none}
+.bottom-menu > *{pointer-events:auto}
+.mode{background:#121f2ee6;border:1px solid #ffffff33;padding:8px 12px;border-radius:10px;backdrop-filter:blur(5px)}
+.mode button{background:#243b53;color:#fff;font-size:12px;padding:7px 11px;width:100%}
+.mode p{margin:5px 0 0;color:#ffd65a;font-weight:800;font-size:12px;text-align:center}
+.start-button{background:linear-gradient(180deg,#fff275,#ff9900);color:#361d00;border:2px solid #fff7b2;font-size:22px;font-weight:900;padding:15px 40px;border-radius:12px;box-shadow:0 0 25px #ff9900aa;letter-spacing:1px}
+
+/* Modal Panels */
+#lobbyPanel{display:none;position:fixed;z-index:30;top:6%;left:12%;width:76%;height:88%;overflow:auto;padding:20px;text-align:center;background:linear-gradient(145deg,#0f192cf7,#1f142ef7);border:2px solid #e8b83e;border-radius:16px;box-shadow:0 0 40px #000d;backdrop-filter:blur(10px)}
+#lobbyPanel .close{float:right;background:#c53030;border-color:#ff8a8a;color:#fff}
+#panelTitle{color:#ffd65a;margin:4px 0 14px;font-size:21px;letter-spacing:1px}
+#panelDescription{line-height:1.5}
+.panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;max-width:760px;margin:12px auto}
+.item-card{background:linear-gradient(145deg,#1b2d47,#111c2e);border:1px solid #63b3ed44;border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.item-card.equipped{border:2px solid #55ff70;box-shadow:0 0 15px #55ff7044}
+.item-card .big-emoji{font-size:32px}
+.gold-btn{background:linear-gradient(180deg,#fff078,#ff9900);color:#392300;border:1px solid #fff5a8;font-weight:800}
+
+/* Luck Royale */
+.royale-tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.royale-tabs button{min-width:140px}
+.royale-tabs .active{background:linear-gradient(180deg,#fff078,#ff9900);color:#392300}
+.royale-layout{display:flex;align-items:center;justify-content:center;gap:25px;flex-wrap:wrap}
+.wheel-wrap{position:relative;width:min(60vw,310px);height:min(60vw,310px);min-width:225px;min-height:225px;margin:10px auto}
+.wheel-pointer{position:absolute;z-index:3;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:34px solid #fff06b;filter:drop-shadow(0 2px 4px #000)}
+.wheel{position:absolute;inset:0;border:7px solid #ffe36b;border-radius:50%;background:conic-gradient(#8a2be2 0deg 45deg,#152d65 45deg 90deg,#b52d75 90deg 135deg,#143f70 135deg 180deg,#8a2be2 180deg 225deg,#152d65 225deg 270deg,#b52d75 270deg 315deg,#143f70 315deg 360deg);box-shadow:0 0 25px #a77aff;transition:transform 4s cubic-bezier(.12,.72,.13,1);overflow:hidden}
+.wheel-label{position:absolute;left:50%;top:50%;width:92px;margin-left:-46px;margin-top:-13px;text-align:center;font-size:10px;font-weight:700;text-shadow:1px 2px 3px #000;transform:rotate(var(--angle)) translateY(-106px);transform-origin:center}
+.wheel-center{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;background:radial-gradient(#fff5a3,#c47c12);border:4px solid #fff0a2;color:#432500;display:grid;place-items:center;font-weight:900;font-size:11px;box-shadow:0 0 15px #ffdb59}
+.royale-side{min-width:190px;max-width:270px;text-align:center}
+.royale-side h3{color:#ffdc65}
+.prize-grid{display:grid;grid-template-columns:repeat(4,minmax(70px,1fr));gap:8px;max-width:580px;margin:14px auto}
+.prize-card{background:linear-gradient(145deg,#243b60,#111b31);border:1px solid #bda0ff;border-radius:10px;padding:10px 4px;min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;position:relative}
+.prize-card .emoji{font-size:26px}
+.prize-card.selected-remove{opacity:.35;border:2px solid #ff4b4b}
+.prize-card.winner{border:3px solid #ffe35c;box-shadow:0 0 18px #ffdb42}
+.prize-card .remove-mark{color:#ff6b6b;font-weight:700;font-size:10px}
+.result-box{background:#080e1c;border:1px solid #ffdc65;border-radius:10px;padding:10px;margin:12px auto;max-width:500px;color:#ffe58a;font-size:13px}
+
+/* Mobile Battle Controls */
+#battleControls{display:none;position:fixed;bottom:18px;left:16px;right:16px;justify-content:space-between;align-items:flex-end;z-index:12;pointer-events:none}
+#joystickZone{width:126px;height:126px;border-radius:50%;background:#15223288;border:2px solid #ffffff44;position:relative;pointer-events:auto;touch-action:none}
+#joystickKnob{width:52px;height:52px;border-radius:50%;background:radial-gradient(#fff,#9cc9ff);border:2px solid #1e3a5f;position:absolute;left:35px;top:35px;box-shadow:0 4px 12px #0008;pointer-events:none}
+.action-cluster{display:grid;grid-template-columns:62px 72px;grid-template-rows:62px 72px;gap:10px;pointer-events:auto}
+.action-cluster button{border-radius:50%;font-size:20px;display:grid;place-items:center;box-shadow:0 4px 14px #0009;padding:0}
+#healBtn{grid-column:1;grid-row:1;background:#1d4ed8cc}
+#reloadBtn{grid-column:2;grid-row:1;background:#374151cc}
+#jumpBtn{grid-column:1;grid-row:2;background:#0f766ecc;font-size:15px}
+#fireBtn{grid-column:2;grid-row:2;background:radial-gradient(#ff6b35,#c53030);border:2px solid #ffd65a;font-size:26px}
+
+.bd-map-wrap{width:min(100%,430px);margin:10px auto;padding:12px;border:1px solid #4ade80aa;border-radius:16px;background:radial-gradient(circle at 50% 40%,#164e3b,#071b24 75%);box-shadow:inset 0 0 28px #0008}
+.bd-map{width:100%;height:auto;display:block;overflow:visible}.bd-land{fill:#2f8b57;stroke:#b7f7d0;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 5px 7px #0009)}.bd-river{fill:none;stroke:#65c7ff;stroke-width:3;stroke-linecap:round;opacity:.9}.bd-dot{cursor:pointer}.bd-dot circle{fill:#ffd65a;stroke:#fff;stroke-width:2}.bd-dot text{font:bold 9px Arial;fill:#fff;text-shadow:1px 1px 2px #000}.bd-area-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;max-width:620px;margin:12px auto}.bd-area-grid button{font-size:11px;padding:9px 5px}
+@media(max-width:760px){
+ .left-menu button{width:92px;font-size:10px;padding:7px 5px}
+ .right-menu{width:146px;font-size:10px;padding:7px}
+ .squad-bar{top:70px;gap:4px;max-width:52vw}
+ .squad-slot{min-width:86px;padding:4px 6px;font-size:9px}
+ .bottom-menu{left:104px;right:10px}
+ .start-button{padding:12px 18px;font-size:17px}
+ .currency{font-size:11px;padding:6px 8px;gap:6px}
+ #lobbyPanel{left:3%;width:94%;top:3%;height:94%;padding:12px}
+ .prize-grid{grid-template-columns:repeat(2,minmax(80px,1fr))}
+ .wheel-wrap{width:225px;height:225px;min-width:225px;min-height:225px}
+ .wheel-label{transform:rotate(var(--angle)) translateY(-76px);font-size:9px;width:72px;margin-left:-36px}
+ #minimapWrap{width:104px;height:104px;top:92px}
+}
+
+/* ===== 2027 NEW YEAR TAKEOVER ===== */
+#ny27Train{position:fixed;z-index:2;left:-560px;top:34%;width:540px;height:112px;pointer-events:none;filter:drop-shadow(0 10px 18px #000b);animation:ny27Rail 25s linear infinite}
+#ny27Train .engine{position:absolute;left:0;bottom:8px;width:118px;height:65px;border-radius:16px 24px 8px 8px;background:linear-gradient(160deg,#fff1a8,#f59e0b 48%,#9a3412);border:3px solid #ffefad;box-shadow:inset 0 -12px #7c2d12}
+#ny27Train .engine:before{content:'🚂';position:absolute;font-size:56px;left:22px;top:-29px;filter:drop-shadow(0 2px 2px #000)}
+#ny27Train .engine:after{content:'2027';position:absolute;right:8px;bottom:9px;font-weight:1000;color:#fff;font-size:18px;text-shadow:0 2px 4px #7c2d12}
+#ny27Train .wagon{position:absolute;bottom:8px;width:92px;height:58px;border:3px solid #fde68a;border-radius:9px 9px 5px 5px;background:linear-gradient(145deg,#7c3aed,#312e81);display:grid;place-items:center;color:#fff;font-size:24px;font-weight:1000;text-shadow:0 2px 5px #000;box-shadow:inset 0 -10px #1e1b4b}
+#ny27Train .w1{left:130px}.w2{left:230px;background:linear-gradient(145deg,#dc2626,#7f1d1d)}.w3{left:330px;background:linear-gradient(145deg,#0891b2,#164e63)}
+#ny27Train .wheel{position:absolute;bottom:0;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fef3c7 0 20%,#27272a 24% 100%);border:2px solid #fbbf24}
+#ny27Train .wh1{left:20px}.wh2{left:84px}.wh3{left:148px}.wh4{left:204px}.wh5{left:248px}.wh6{left:304px}.wh7{left:348px}.wh8{left:404px}
+@keyframes ny27Rail{0%{transform:translateX(0)}100%{transform:translateX(calc(100vw + 620px))}}
+#ny27Banner{position:fixed;z-index:7;top:72px;left:50%;transform:translateX(-50%);padding:8px 20px;border:1px solid #fde68a;border-radius:30px;background:linear-gradient(100deg,#7c2d12dd,#7e22ceee,#0e7490dd);color:#fff;font-weight:1000;letter-spacing:2px;text-shadow:0 2px 8px #000;box-shadow:0 0 24px #f59e0b88;white-space:nowrap;pointer-events:none}
+#start.lobby{background:radial-gradient(ellipse at 50% 48%,#263c62aa 0%,#09132155 52%,#050914aa 100%)}
+.topbar{background:linear-gradient(90deg,#111827f2,#31205cf0,#7c2d12ed)!important;border-bottom:1px solid #fbbf24aa!important;box-shadow:0 5px 25px #0008}
+.avatar{background:linear-gradient(135deg,#fef3c7,#f59e0b,#7c3aed)!important;box-shadow:0 0 22px #fbbf2488!important}
+.left-menu button{background:linear-gradient(100deg,#172554ee,#581c87ed)!important;border-color:#fbbf2477!important;border-radius:9px!important}
+.right-menu{background:linear-gradient(145deg,#111827ed,#31205ceb)!important;border-color:#fbbf2488!important;box-shadow:0 8px 28px #0008}
+.hero-ui .character-name{color:#fde68a;text-shadow:0 0 14px #f59e0b,0 3px 8px #000}
+.start-button{background:linear-gradient(180deg,#fff7ad,#fbbf24 55%,#ea580c)!important;box-shadow:0 0 30px #f59e0baa!important}
+#lobbyPanel{background:linear-gradient(145deg,#10172cf7,#32134af7 55%,#451a12f7)!important;border-color:#fbbf24!important;box-shadow:0 0 55px #f59e0b44,0 0 90px #000d!important}
+#panelTitle{color:#fde68a!important}
+@media(max-width:700px){#ny27Banner{top:68px;font-size:11px;padding:7px 11px}.squad-bar{top:112px}.left-menu button{width:112px;font-size:10px;padding:7px}.right-menu{top:auto;bottom:125px;right:6px;width:154px}.hero-ui{bottom:76px}#ny27Train{top:30%;transform:scale(.75);transform-origin:left center}}
+
+</style>
+</head>
+<body>
+
+
+<div id="loginScreen">
+ <div class="login-card">
+  <h1>FAHAD BATTLE ROYALE</h1><p>Sign in to save your game progress</p>
+  <input id="loginName" maxlength="18" placeholder="Enter player name" value="FAHAD">
+  <button class="gold-btn" onclick="guestLogin()">▶ PLAY AS GUEST</button>
+  <button onclick="googleLogin()">🌐 CONTINUE WITH GOOGLE</button>
+  <p id="loginNote">Google sign-in needs your own Google OAuth Client ID in the code. Guest progress is saved on this device.</p>
+ </div>
+</div>
+<canvas id="gameCanvas"></canvas>
+<div id="ny27Train" aria-hidden="true"><div class="engine"></div><div class="wagon w1">2027</div><div class="wagon w2">HAPPY</div><div class="wagon w3">NEW YEAR</div><i class="wheel wh1"></i><i class="wheel wh2"></i><i class="wheel wh3"></i><i class="wheel wh4"></i><i class="wheel wh5"></i><i class="wheel wh6"></i><i class="wheel wh7"></i><i class="wheel wh8"></i></div>
+<div id="ny27Banner">🎆 HAPPY NEW YEAR 2027 • FREE LEGENDARY BUNDLE 🎁</div>
+
+<div id="toast"></div>
+
+<div id="hud">
+ <div class="hud-group">
+  <div class="hud-pill">🏆 <span id="alive">11</span> ALIVE</div>
+  <div class="hud-pill">👥 SQUAD: <span id="squadCountHud">1</span>/4</div>
+  <div class="hud-pill" id="healthPill">❤️ <span id="health">200</span> HP</div>
+  <div class="hud-pill" id="armorPill">🛡️ <span id="armor">50</span></div>
+ </div>
+ <div class="hud-group">
+  <div class="hud-pill" id="weaponPill">🔫 <span id="hudWeapon">AK47</span>: <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
+  <div class="hud-pill">💀 <span id="kills">0</span> KILLS</div>
+  <div class="hud-pill">🩹 <span id="medkits">2</span></div>
+ </div>
+</div>
+
+<div id="zoneWarning">⚠️ OUTSIDE SAFE ZONE!</div>
+
+<div id="minimapWrap">
+ <canvas id="minimap" width="140" height="140"></canvas>
+</div>
+
+<div id="help">WASD: Move | Space: Jump | Mouse: Aim &amp; Click to Shoot | R: Reload | H: Heal</div>
+
+<div id="emoteQuick"><button onclick="battleEmote()">😎 EMOTE</button></div>
+
+<div id="battleControls">
+ <div id="joystickZone"><div id="joystickKnob"></div></div>
+ <div class="action-cluster">
+  <button id="healBtn" title="Heal">❤️</button>
+  <button id="reloadBtn" title="Reload">↻</button>
+  <button id="jumpBtn" title="Jump">⬆️</button>
+  <button id="fireBtn" title="Fire">🔥</button>
+ </div>
+</div>
+
+<div id="start" class="lobby">
+ <div class="topbar">
+  <div class="profile">
+   <div class="avatar">👤</div>
+   <div><b>FAHAD</b><small id="profileInfo">LEVEL 50 • SQUAD LEADER</small></div>
+  </div>
+  <div class="currency">
+   <span>🪙 <span id="coins">1000000</span></span>
+   <span>💎 <span id="diamonds">1800</span></span>
+  </div>
+  <div class="settings" onclick="openPanel('SETTINGS')">⚙️</div>
+ </div>
+
+ <!-- Free Fire 4-Player Squad Slots (Slot 1 = FAHAD, Slots 2-4 = Invited Squadmates) -->
+ <div class="squad-bar" id="squadBar"></div>
+
+ <div class="left-menu">
+  <button onclick="openPanel('STORE')">🛒 STORE</button>
+  <button onclick="openPanel('LUCK ROYALE')">🎡 LUCK ROYALE</button>
+  <button onclick="openPanel('MISSIONS')">🎯 MISSIONS</button>
+  <button onclick="openPanel('EVENTS')">🎁 EVENTS</button>
+  <button onclick="openPanel('VAULT')">🎒 VAULT</button>
+  <button onclick="openPanel('WEAPONS')">🔫 WEAPONS</button>
+  <button onclick="openPanel('BANGLADESH MAP')">🗺 BANGLADESH MAP</button>
+  <button onclick="openPanel('CHARACTERS')">👤 CHARACTERS</button>
+ </div>
+
+ <div class="hero-ui">
+  <div class="drag-hint" onclick="openCharacterEmotes()">✨ CLICK 3D CHARACTER FOR EMOTES • DRAG TO ROTATE</div>
+  <div class="character-name" id="characterName" onclick="openCharacterEmotes()">FAHAD</div>
+  <div class="character-sub" id="characterLoadout">Outfit: Default • Weapon: AK47</div>
+  <div class="character-buttons">
+   <button onclick="changeCharacter(-1)">◀</button>
+   <button onclick="changeCharacter(1)">▶</button>
+  </div>
+ </div>
+
+ <!-- 5 Lobby Bots Roster + Quick Invite 1 / 2 / 3 / 4 Squadmates -->
+ <div class="right-menu">
+  <h3><span>👥 LOBBY ROSTER (5)</span><span id="squadBadge">1/4</span></h3>
+  <div class="quick-invite-row" title="Quick fill squad with 1, 2, 3, or all 4 players">
+   <button onclick="quickInviteSquad(1)">1P</button>
+   <button onclick="quickInviteSquad(2)">2P</button>
+   <button onclick="quickInviteSquad(3)">3P</button>
+   <button onclick="quickInviteSquad(4)">4P</button>
+  </div>
+  <div class="roster-list" id="rosterList"></div>
+  <button class="manage-btn" onclick="openPanel('SQUAD')">MANAGE SQUAD</button>
+ </div>
+
+ <div class="bottom-menu">
+  <div class="mode">
+   <button onclick="changeMode()">⚔ BATTLE ROYALE ▼</button>
+   <button onclick="changeArea()">🗺 AREA: <span id="areaButton">CUMILLA</span> ▼</button>
+   <p id="mapName">CUMILLA • 50 ENEMY BOTS</p>
+  </div>
+  <button class="start-button" onclick="startGame()">START</button>
+ </div>
+
+ <div id="lobbyPanel">
+  <button class="close" onclick="closePanel()">✖ CLOSE</button>
+  <h2 id="panelTitle">STORE</h2>
+  <div id="panelDescription"></div>
+ </div>
+</div>
+
+<script>
+// To enable Google login, paste your Google OAuth Web Client ID between the quotes below.
+window.FAHAD_GOOGLE_CLIENT_ID = '';
+// ============================================================================
+// 1. WEB AUDIO SYNTHESIZER
+// ============================================================================
+const AudioFX = (() => {
+ let ctx = null, enabled = true;
+ function init() {
+  if (!ctx) {
+   const AC = window.AudioContext || window.webkitAudioContext;
+   if (AC) ctx = new AC();
+  }
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+ }
+ function playTone(freq, endFreq, duration, type = 'sine', vol = 0.15) {
+  if (!enabled) return;
+  init();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), ctx.currentTime + duration);
+  gain.gain.setValueAtTime(vol, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + duration);
+ }
+ return {
+  get enabled() { return enabled; },
+  toggle() { enabled = !enabled; return enabled; },
+  shoot(w) {
+   if (w === 'Sniper') playTone(320, 45, 0.24, 'sawtooth', 0.22);
+   else if (w === 'Shotgun') playTone(180, 35, 0.2, 'square', 0.24);
+   else if (w === 'MP40') playTone(520, 110, 0.08, 'triangle', 0.14);
+   else playTone(400, 75, 0.12, 'sawtooth', 0.16);
+  },
+  reload() { playTone(300, 520, 0.12, 'triangle', 0.12); setTimeout(() => playTone(520, 740, 0.12, 'triangle', 0.12), 140); },
+  heal() { playTone(440, 880, 0.28, 'sine', 0.15); },
+  pickup() { playTone(600, 950, 0.1, 'sine', 0.12); },
+  hit() { playTone(220, 90, 0.08, 'square', 0.12); },
+  spin() { playTone(500, 700, 0.05, 'sine', 0.08); },
+  booyah() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, f * 1.02, 0.28, 'triangle', 0.18), i * 110)); }
+ };
+})();
+
+function showToast(msg) {
+ const el = document.getElementById('toast');
+ el.textContent = msg;
+ el.classList.add('show');
+ clearTimeout(el._t);
+ el._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ============================================================================
+// 2. GAME STATE, 5 LOBBY BOTS & 4-SLOT FREE FIRE SQUAD
+// ============================================================================
+let sceneState = 'lobby';
+let diamonds = 1800, coins = 1000000;
+let kills = 0, totalKills = 0, missionClaimed = false;
+let matchesPlayed = 0, bundleTokens = 0, bundlesClaimed = 0;
+let playerName = 'FAHAD', currentArea = 0;
+const areas = [
+ {name:'DHAKA',x:0,z:0,color:0x4d7c3f,sky:0x7dd3fc},
+ {name:'CHATTOGRAM',x:175,z:165,color:0x256d79,sky:0x7dd3fc},
+ {name:'CUMILLA',x:125,z:70,color:0x3f6212,sky:0x86a7c2},
+ {name:'SYLHET',x:205,z:-105,color:0x166534,sky:0x93c5fd},
+ {name:'RAJSHAHI',x:-205,z:-65,color:0x9a6b45,sky:0xd6a875},
+ {name:'RANGPUR',x:-170,z:-205,color:0x64748b,sky:0x94a3b8},
+ {name:'KHULNA',x:-160,z:145,color:0x0f766e,sky:0x7dd3fc},
+ {name:'BARISHAL',x:-45,z:210,color:0x1d4ed8,sky:0x93c5fd}
+];
+let selectedCharacter = 0, equippedOutfit = 'Default', equippedWeapon = 'AK47', equippedBackpack = 'None';
+let mode = 0, highGraphics = true;
+
+let royaleStyle = 'diamond', diamondSpinning = false, fadedSpinning = false;
+let fadedRemoved = [], fadedPool = [], wheelRotation = 0;
+
+const characters = [
+ { name:'FAHAD', role:'Tactical Leader', skinColor:0xc98f6b, jacketColor:0x6b3f36, pantsColor:0x1e293b, bootsColor:0x111827, hairColor:0x1a1a1a, accessory:'reference', accentColor:0x38bdf8 },
+ { name:'NABIL', role:'Heavy Assault', skinColor:0xd99b66, jacketColor:0x8b4513, pantsColor:0x292524, bootsColor:0x1c1917, hairColor:0x271911, accessory:'reference', accentColor:0xfbbf24 },
+ { name:'KAMRUL', role:'Stealth Recon', skinColor:0xe6b18a, jacketColor:0x7e22ce, pantsColor:0x1e1b4b, bootsColor:0x0f172a, hairColor:0x111111, accessory:'reference', accentColor:0xc084fc },
+ { name:'TAWFIQ', role:'Shadow Striker', skinColor:0xc98b5b, jacketColor:0xdc2626, pantsColor:0x18181b, bootsColor:0x09090b, hairColor:0x0a0a0a, accessory:'reference', accentColor:0xf87171 },
+ { name:'RIFAT', role:'Field Medic', skinColor:0xf0be95, jacketColor:0x0d9488, pantsColor:0x134e4a, bootsColor:0x042f2e, hairColor:0x1c1917, accessory:'reference', accentColor:0x2dd4bf }
+];
+
+// 5 Lobby Roster Bots/Friends (up to 3 can fill Squad Slots 2, 3, 4 alongside FAHAD in Slot 1)
+const lobbyRoster = [
+ { id: 'bot1', name: 'Nabil',  online: true,  weapon: 'MP40',    skinColor: 0xd99b66, jacketColor: 0xd97706, pantsColor: 0x292524, bootsColor: 0x1c1917, hairColor: 0x271911, accessory: 'reference',   accentColor: 0xfbbf24 },
+ { id: 'bot2', name: 'Kamrul', online: true,  weapon: 'Sniper',  skinColor: 0xe6b18a, jacketColor: 0x7e22ce, pantsColor: 0x1e1b4b, bootsColor: 0x0f172a, hairColor: 0x111111, accessory: 'reference',     accentColor: 0xc084fc },
+ { id: 'bot3', name: 'Tawfiq', online: true,  weapon: 'Shotgun', skinColor: 0xc98b5b, jacketColor: 0xdc2626, pantsColor: 0x18181b, bootsColor: 0x09090b, hairColor: 0x0a0a0a, accessory: 'reference', accentColor: 0xf87171 },
+ { id: 'bot4', name: 'Rifat',  online: true,  weapon: 'AK47',    skinColor: 0xf0be95, jacketColor: 0x0d9488, pantsColor: 0x134e4a, bootsColor: 0x042f2e, hairColor: 0x1c1917, accessory: 'reference',    accentColor: 0x2dd4bf },
+ { id: 'bot5', name: 'Sami',   online: false, weapon: 'MP40',    skinColor: 0xd49a6a, jacketColor: 0xea580c, pantsColor: 0x27272a, bootsColor: 0x09090b, hairColor: 0x18181b, accessory: 'reference',   accentColor: 0xfb923c }
+];
+
+// Squad Slots 2, 3, 4 (Slot 1 is always FAHAD)
+let invitedSquad = [null, null, null];
+
+const weaponsData = {
+ AK47:    { name: 'AK47',    damage: 36, fireRate: 0.15, ammo: 30, speed: 95,  spread: 0.03, pellets: 1, color: 0x8b5a2b, length: 1.55 },
+ Sniper:  { name: 'Sniper',  damage: 98, fireRate: 0.85, ammo: 6,  speed: 165, spread: 0.005,pellets: 1, color: 0x2e4a36, length: 2.05 },
+ Shotgun: { name: 'Shotgun', damage: 24, fireRate: 0.65, ammo: 8,  speed: 75,  spread: 0.16, pellets: 6, color: 0x4b5563, length: 1.45 },
+ MP40:    { name: 'MP40',    damage: 22, fireRate: 0.08, ammo: 35, speed: 88,  spread: 0.06, pellets: 1, color: 0xd97706, length: 1.25 }
+};
+
+const prizeList = [
+ { name: 'Dragon Gun Skin',     emoji: '🔥', type: 'weaponSkin' },
+ { name: 'Golden Crown',        emoji: '👑', type: 'outfit' },
+ { name: 'Golden Outfit',       emoji: '🧥', type: 'outfit' },
+ { name: 'AK47 Gold Skin',      emoji: '🔫', type: 'weaponSkin' },
+ { name: 'Shadow Ninja Outfit', emoji: '🥷', type: 'outfit' },
+{ name: 'aura gobgob', emoji: '🍌', type: 'outfit' },
+ { name: '50 Bonus Diamonds',   emoji: '💎', bonus: 50 },
+ { name: 'Golden Backpack',     emoji: '🎒', type: 'backpack' },
+ { name: 'Lightning Bundle',    emoji: '⚡', type: 'outfit' },
+ { name: 'Kola Baba Bundle', emoji: '🍌', type: 'outfit' },
+ { name: 'Apple Baba Bundle', emoji: '🍎', type: 'outfit' },
+  { name: 'Laugh Emote', emoji: '😂', type: 'emote' },
+  { name: 'Booyah Dance', emoji: '🕺', type: 'emote' },
+  { name: 'Heart Emote', emoji: '❤️', type: 'emote' },
+  { name: 'Fire Dance', emoji: '🔥', type: 'emote' },
+  { name: 'Crown Emote', emoji: '👑', type: 'emote' },
+  { name: 'Clap Emote', emoji: '👏', type: 'emote' }
+];
+
+let rewards = [{ name: 'Default', emoji: '👕', type: 'outfit' }];
+
+// ============================================================================
+// 3. THREE.JS RENDERER & ARTICULATED 3D CHARACTER + FLOATING NAME TAG
+// ============================================================================
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// Ultra rendering: uses the screen's available resolution without forcing
+// expensive native 4K rendering on phones or weaker computers.
+const getRenderPixelRatio = () => {
+ const mobile = matchMedia('(max-width:760px)').matches || matchMedia('(pointer:coarse)').matches;
+ return mobile ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(3.5, Math.max(window.devicePixelRatio || 1, 3840 / Math.max(1, window.innerWidth)));
+};
+renderer.setPixelRatio(getRenderPixelRatio());
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 600);
+
+window.addEventListener('resize', () => {
+ camera.aspect = window.innerWidth / window.innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setPixelRatio(getRenderPixelRatio());
+ renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function makeNameSprite(labelText, bgColor = '#0f172a', borderColor = '#ffd65a') {
+ const c = document.createElement('canvas');
+ c.width = 256; c.height = 64;
+ const g = c.getContext('2d');
+ g.fillStyle = bgColor + 'dd';
+ g.strokeStyle = borderColor;
+ g.lineWidth = 4;
+ g.beginPath();
+ g.roundRect(10, 10, 236, 44, 12);
+ g.fill();
+ g.stroke();
+ g.fillStyle = '#ffffff';
+ g.font = 'bold 24px Arial';
+ g.textAlign = 'center';
+ g.textBaseline = 'middle';
+ g.fillText(labelText, 128, 33);
+ const tex = new THREE.CanvasTexture(c);
+ const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+ const sprite = new THREE.Sprite(mat);
+ sprite.scale.set(1.8, 0.45, 1);
+ return sprite;
+}
+
+function create3DCharacter(profile, outfitOverride = 'Default', weaponId = 'AK47', backpackId = 'None', isEnemyBot = false, tagLabel = null, tagColor = '#4ade80') {
+ let jacketHex = profile.jacketColor, pantsHex = profile.pantsColor, accentHex = profile.accentColor;
+ let hasCrown = false, isShadowNinja = false, isLightning = false;
+
+ if (!isEnemyBot && outfitOverride) {
+  if (outfitOverride === 'Golden Outfit') { jacketHex = 0xf59e0b; pantsHex = 0x78350f; accentHex = 0xfef08a; }
+  else if (outfitOverride === 'Shadow Ninja Outfit') { jacketHex = 0x111827; pantsHex = 0x090d16; accentHex = 0xa855f7; isShadowNinja = true; }
+  else if (outfitOverride === 'Lightning Bundle') { jacketHex = 0x0284c7; pantsHex = 0x1e3a8a; accentHex = 0x38bdf8; isLightning = true; }
+  else if (outfitOverride === 'Kola Baba Bundle') { jacketHex = 0xfacc15; pantsHex = 0x365314; accentHex = 0x84cc16; }
+  else if (outfitOverride === 'Apple Baba Bundle') { jacketHex = 0xdc2626; pantsHex = 0x7f1d1d; accentHex = 0x86efac; }
+  else if (outfitOverride === 'Golden Crown') { hasCrown = true; }
+ }
+
+ const root = new THREE.Group();
+ const skinMat = new THREE.MeshStandardMaterial({ color: profile.skinColor, roughness: 0.6 });
+ const jacketMat = new THREE.MeshStandardMaterial({ color: jacketHex, roughness: 0.45, metalness: outfitOverride === 'Golden Outfit' ? 0.55 : 0.15 });
+ const pantsMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.7 });
+ const bootMat = new THREE.MeshStandardMaterial({ color: profile.bootsColor, roughness: 0.5 });
+ const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: isLightning ? 0.6 : 0.25, roughness: 0.3 });
+
+ const hips = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.38), pantsMat);
+ hips.position.y = 1.05; hips.castShadow = true; root.add(hips);
+
+ const torso = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.88, 0.44), jacketMat);
+ torso.position.y = 1.62; torso.castShadow = true; root.add(torso);
+
+ const vest = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.55, 0.48), accentMat);
+ vest.position.y = 1.68; vest.castShadow = true; root.add(vest);
+
+ if (!isEnemyBot && backpackId === 'Golden Backpack') {
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.32), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 }));
+  pack.position.set(0, 1.65, -0.36); pack.castShadow = true; root.add(pack);
+ }
+
+ const headGroup = new THREE.Group();
+ headGroup.position.set(0, 2.34, 0);
+ const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.52, 0.5), skinMat);
+ head.castShadow = true; headGroup.add(head);
+
+ const hair = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.2, 0.54), new THREE.MeshStandardMaterial({ color: profile.hairColor, roughness: 0.8 }));
+ hair.position.y = 0.22; headGroup.add(hair);
+
+ const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+ const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.04), eyeMat);
+ eyeL.position.set(-0.12, 0.03, 0.25);
+ const eyeR = eyeL.clone(); eyeR.position.x = 0.12;
+ headGroup.add(eyeL, eyeR);
+
+ if (isShadowNinja) {
+  const mask = new THREE.Mesh(new THREE.BoxGeometry(0.53, 0.24, 0.53), new THREE.MeshStandardMaterial({ color: 0x090d16 }));
+  mask.position.y = -0.12; headGroup.add(mask);
+ } else if (profile.accessory === 'visor' || profile.accessory === 'shades') {
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.13, 0.12), new THREE.MeshStandardMaterial({ color: profile.accessory === 'visor' ? 0x00f0ff : 0x111111, emissive: profile.accessory === 'visor' ? 0x0088cc : 0x000000, metalness: 0.8, roughness: 0.1 }));
+  visor.position.set(0, 0.04, 0.24); headGroup.add(visor);
+ } else if (profile.accessory === 'headband') {
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 0.55), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+  band.position.y = 0.14; headGroup.add(band);
+ } else if (profile.accessory === 'hood') {
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), jacketMat);
+  hood.position.set(0, 0.02, -0.04); headGroup.add(hood);
+ } else if (profile.accessory === 'reference') {
+  // Red cap and dark round glasses inspired by the uploaded character reference.
+  const capMat = new THREE.MeshStandardMaterial({ color:0x8f1d2c, roughness:0.62 });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.29,0.19,16), capMat);
+  cap.position.set(0,0.29,-0.015); headGroup.add(cap);
+  const brim = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.045,0.24), capMat);
+  brim.position.set(0,0.22,0.19); headGroup.add(brim);
+  const glassMat = new THREE.MeshStandardMaterial({ color:0x111827, metalness:0.55, roughness:0.22 });
+  const lensL = new THREE.Mesh(new THREE.TorusGeometry(0.105,0.022,8,18),glassMat);
+  lensL.position.set(-0.12,0.045,0.265); headGroup.add(lensL);
+  const lensR = lensL.clone(); lensR.position.x=0.12; headGroup.add(lensR);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.025,0.035),glassMat);
+  bridge.position.set(0,0.045,0.275); headGroup.add(bridge);
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.17,0.025,0.035),glassMat);
+  armL.position.set(-0.27,0.05,0.12); armL.rotation.y=-0.35; headGroup.add(armL);
+  const armR = armL.clone(); armR.position.x=0.27; armR.rotation.y=0.35; headGroup.add(armR);
+ }
+
+ if (hasCrown) {
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.85, roughness: 0.15, emissive: 0x553300 }));
+  crown.position.y = 0.38; headGroup.add(crown);
+ }
+ root.add(headGroup);
+
+ function makeLeg(xOffset) {
+  const pivot = new THREE.Group(); pivot.position.set(xOffset, 0.95, 0);
+  const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.3), pantsMat); thigh.position.y = -0.36; thigh.castShadow = true;
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.38), bootMat); boot.position.set(0, -0.82, 0.04); boot.castShadow = true;
+  pivot.add(thigh, boot); root.add(pivot); return pivot;
+ }
+ const leftLeg = makeLeg(-0.2), rightLeg = makeLeg(0.2);
+
+ function makeArm(xOffset) {
+  const pivot = new THREE.Group(); pivot.position.set(xOffset, 1.98, 0);
+  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.26), jacketMat); sleeve.position.y = -0.22; sleeve.castShadow = true;
+  const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 0.22), skinMat); forearm.position.y = -0.6; forearm.castShadow = true;
+  pivot.add(sleeve, forearm); root.add(pivot); return pivot;
+ }
+ const leftArm = makeArm(-0.54), rightArm = makeArm(0.54);
+
+ const wCfg = weaponsData[weaponId] || weaponsData.AK47;
+ const gunGroup = new THREE.Group();
+ const hasDragonSkin = !isEnemyBot && rewards.some(r => r.name === 'Dragon Gun Skin' || r.name === 'AK47 Gold Skin');
+ const gunBodyMat = new THREE.MeshStandardMaterial({ color: hasDragonSkin ? 0xff5500 : wCfg.color, emissive: hasDragonSkin ? 0x661100 : 0x000000, metalness: 0.7, roughness: 0.25 });
+ const barrelMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.85, roughness: 0.2 });
+
+ const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, wCfg.length * 0.55), gunBodyMat);
+ const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, wCfg.length * 0.65, 8), barrelMat);
+ barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.04, wCfg.length * 0.45);
+ const mag = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.14), barrelMat);
+ mag.position.set(0, -0.18, 0.08); mag.rotation.x = 0.25;
+ gunGroup.add(receiver, barrel, mag);
+
+ if (weaponId === 'Sniper') {
+  const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 10), barrelMat);
+  scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.18, 0.05); gunGroup.add(scope);
+ }
+
+ const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 6), new THREE.MeshBasicMaterial({ color: 0xffee55, transparent: true, opacity: 0 }));
+ muzzleFlash.rotation.x = Math.PI / 2; muzzleFlash.position.set(0, 0.04, wCfg.length * 0.85);
+ gunGroup.add(muzzleFlash);
+
+ rightArm.rotation.x = -Math.PI * 0.42; rightArm.rotation.z = -0.1;
+ leftArm.rotation.x = -Math.PI * 0.36; leftArm.rotation.z = 0.32;
+ gunGroup.position.set(0, -0.72, 0.25); gunGroup.rotation.x = Math.PI * 0.42;
+ rightArm.add(gunGroup);
+
+ let nameSprite = null;
+ if (tagLabel) {
+  nameSprite = makeNameSprite(tagLabel, '#0c1622', tagColor);
+  nameSprite.position.set(0, 3.05, 0);
+  root.add(nameSprite);
+ }
+
+ return { root, headGroup, leftLeg, rightLeg, leftArm, rightArm, gunGroup, muzzleFlash, nameSprite };
+}
+
+// ============================================================================
+// 4. 3D LOBBY WITH CENTRAL PEDESTAL + 3 SQUAD SLOTS
+// ============================================================================
+let lobbyGroup = new THREE.Group();
+let lobbyLeaderObj = null;
+let lobbySquadObjs = [null, null, null];
+let lobbyRotY = 0.18, lobbyDragging = false, lobbyLastX = 0, lobbyRingMesh = null;
+let lobbyEntryStarted = 0;
+let lobbyEmoteUntil = 0;
+let lobbyEmoteText = '';
+let lobbyPointerStart = null;
+
+// Positions for Slot 1 (Center Pedestal) and Slots 2, 3, 4 (Left, Right, Back-Right)
+const LOBBY_SLOT_TRANSFORMS = [
+ { x: 0,     y: 0.24, z: 0.4,  scale: 1.0,  rotY: 0.15 },
+ { x: -2.05, y: 0.14, z: -0.35, scale: 0.94, rotY: 0.35 },
+ { x: 2.05,  y: 0.14, z: -0.35, scale: 0.94, rotY: -0.15 },
+ { x: 3.45,  y: 0.10, z: -1.45, scale: 0.90, rotY: -0.35 }
+];
+
+function buildLobbyScene() {
+ lobbyEntryStarted = performance.now();
+ scene.clear();
+ lobbyGroup = new THREE.Group();
+ scene.background = new THREE.Color(0x0f1c29);
+ scene.fog = new THREE.FogExp2(0x0f1c29, 0.022);
+
+ scene.add(new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 1.15));
+ const keyLight = new THREE.DirectionalLight(0xfff1d0, 1.85);
+ keyLight.position.set(4, 8, 6); keyLight.castShadow = true; scene.add(keyLight);
+
+ const rimLight = new THREE.PointLight(0x38bdf8, 2.2, 16); rimLight.position.set(-4, 3.5, -3); scene.add(rimLight);
+ const warmUnder = new THREE.PointLight(0xffaa00, 1.6, 10); warmUnder.position.set(0, 0.6, 2); scene.add(warmUnder);
+
+ const floor = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStandardMaterial({ color: 0x111c29, roughness: 0.4, metalness: 0.6 }));
+ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; lobbyGroup.add(floor);
+
+ // Central glowing pedestal for FAHAD (Slot 1)
+ const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.6, 0.24, 36), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.2 }));
+ pedestal.position.set(0, 0.12, 0.4); pedestal.receiveShadow = true; lobbyGroup.add(pedestal);
+
+ lobbyRingMesh = new THREE.Mesh(new THREE.RingGeometry(1.38, 1.52, 48), new THREE.MeshBasicMaterial({ color: 0xffd65a, side: THREE.DoubleSide }));
+ lobbyRingMesh.rotation.x = -Math.PI / 2; lobbyRingMesh.position.set(0, 0.25, 0.4); lobbyGroup.add(lobbyRingMesh);
+
+ // Sub-pads for Squad Slots 2, 3, 4
+ for (let s = 1; s <= 3; s++) {
+  const tr = LOBBY_SLOT_TRANSFORMS[s];
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.98, 0.12, 24), new THREE.MeshStandardMaterial({ color: 0x172536, metalness: 0.6, roughness: 0.35 }));
+  pad.position.set(tr.x, 0.06, tr.z); pad.receiveShadow = true; lobbyGroup.add(pad);
+ }
+
+ // Background pillars
+ for (let i = 0; i < 8; i++) {
+  const ang = (i / 8) * Math.PI * 2;
+  const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7, 0.6), new THREE.MeshStandardMaterial({ color: 0x162536, metalness: 0.5, roughness: 0.5 }));
+  pillar.position.set(Math.cos(ang) * 9.5, 3.5, Math.sin(ang) * 9.5);
+  lobbyGroup.add(pillar);
+ }
+
+ scene.add(lobbyGroup);
+ refreshLobbySquadAndUI();
+}
+
+function refreshLobbySquadAndUI() {
+ if (sceneState === 'lobby') {
+  if (lobbyLeaderObj) lobbyGroup.remove(lobbyLeaderObj.root);
+  const t0 = LOBBY_SLOT_TRANSFORMS[0];
+  lobbyLeaderObj = create3DCharacter(characters[selectedCharacter], equippedOutfit, equippedWeapon, equippedBackpack, false, `★ ${characters[selectedCharacter].name}`, '#ffd65a');
+  lobbyLeaderObj.root.position.set(t0.x, t0.y - 3.2, t0.z);
+  lobbyLeaderObj.root.scale.setScalar(0.001);
+  lobbyLeaderObj.root.rotation.y = lobbyRotY;
+  lobbyGroup.add(lobbyLeaderObj.root);
+
+  for (let i = 0; i < 3; i++) {
+   if (lobbySquadObjs[i]) { lobbyGroup.remove(lobbySquadObjs[i].root); lobbySquadObjs[i] = null; }
+   const mate = invitedSquad[i];
+   if (mate) {
+    const tr = LOBBY_SLOT_TRANSFORMS[i + 1];
+    const obj = create3DCharacter(mate, 'Default', mate.weapon, 'None', false, mate.name, '#4ade80');
+    obj.root.position.set(tr.x, tr.y - 3.2, tr.z);
+    obj.root.scale.setScalar(0.001);
+    obj.root.rotation.y = tr.rotY + lobbyRotY * 0.45;
+    lobbyGroup.add(obj.root);
+    lobbySquadObjs[i] = obj;
+   }
+  }
+ }
+
+ document.getElementById('characterName').textContent = characters[selectedCharacter].name;
+ document.getElementById('characterLoadout').textContent = `Outfit: ${equippedOutfit} • Weapon: ${equippedWeapon}`;
+
+ const activeCount = 1 + invitedSquad.filter(Boolean).length;
+ document.getElementById('squadBadge').textContent = `${activeCount}/4`;
+
+ // Render 4-slot Free Fire squad bar
+ const bar = document.getElementById('squadBar');
+ let html = `<div class="squad-slot filled"><span>★ ${characters[selectedCharacter].name}</span><span style="color:#ffd65a">P1</span></div>`;
+ for (let i = 0; i < 3; i++) {
+  const mate = invitedSquad[i];
+  if (mate) {
+   html += `<div class="squad-slot filled"><span>🟢 ${mate.name}</span><button class="slot-kick" onclick="removeSquadSlot(${i})" title="Remove">✕</button></div>`;
+  } else {
+   html += `<div class="squad-slot"><span style="color:#94a3b8">Slot ${i + 2}</span><button class="slot-plus" onclick="inviteNextAvailableBot(${i})">+ INVITE</button></div>`;
+  }
+ }
+ bar.innerHTML = html;
+
+ // Render 5-bot lobby roster
+ const rosterEl = document.getElementById('rosterList');
+ rosterEl.innerHTML = lobbyRoster.map(bot => {
+  const inSlot = invitedSquad.some(m => m && m.id === bot.id);
+  const statusDot = bot.online ? '🟢' : '⚫';
+  return `<div class="roster-row">
+   <span class="roster-name">${statusDot} ${bot.name}</span>
+   <button class="roster-invite ${inSlot ? 'in-squad' : ''}" onclick="toggleInviteBot('${bot.id}')">${inSlot ? 'IN SQUAD' : 'INVITE'}</button>
+  </div>`;
+ }).join('');
+}
+
+function findEmptySlot() {
+ return invitedSquad.findIndex(m => m === null);
+}
+
+function inviteNextAvailableBot(targetSlot = -1) {
+ const slot = targetSlot >= 0 ? targetSlot : findEmptySlot();
+ if (slot === -1) { showToast('Squad is full (4/4)!'); return; }
+ const candidate = lobbyRoster.find(b => !invitedSquad.some(m => m && m.id === b.id));
+ if (!candidate) { showToast('All 5 roster bots are already invited!'); return; }
+ invitedSquad[slot] = candidate;
+ AudioFX.pickup();
+ refreshLobbySquadAndUI();
+ showToast(`✅ ${candidate.name} joined Slot ${slot + 2}!`);
+}
+
+function toggleInviteBot(botId) {
+ const existingIdx = invitedSquad.findIndex(m => m && m.id === botId);
+ if (existingIdx !== -1) {
+  const removedName = invitedSquad[existingIdx].name;
+  invitedSquad[existingIdx] = null;
+  AudioFX.pickup();
+  refreshLobbySquadAndUI();
+  showToast(`Removed ${removedName} from squad.`);
+  return;
+ }
+ const emptyIdx = findEmptySlot();
+ if (emptyIdx === -1) { showToast('Squad full (4/4)! Remove a teammate first.'); return; }
+ const bot = lobbyRoster.find(b => b.id === botId);
+ if (!bot) return;
+ invitedSquad[emptyIdx] = bot;
+ AudioFX.pickup();
+ refreshLobbySquadAndUI();
+ showToast(`✅ ${bot.name} entered the 3D Lobby!`);
+}
+
+function removeSquadSlot(slotIdx) {
+ if (!invitedSquad[slotIdx]) return;
+ const name = invitedSquad[slotIdx].name;
+ invitedSquad[slotIdx] = null;
+ AudioFX.pickup();
+ refreshLobbySquadAndUI();
+ showToast(`Removed ${name} from Slot ${slotIdx + 2}.`);
+}
+
+// Quick Invite 1P, 2P, 3P, or 4P (total players in squad including FAHAD)
+function quickInviteSquad(totalPlayers) {
+ const desiredMates = Math.max(0, Math.min(3, totalPlayers - 1));
+ invitedSquad = [null, null, null];
+ let added = 0;
+ for (const bot of lobbyRoster) {
+  if (added >= desiredMates) break;
+  invitedSquad[added] = bot;
+  added++;
+ }
+ AudioFX.pickup();
+ refreshLobbySquadAndUI();
+ showToast(`👥 Squad set to ${1 + added}/4 players!`);
+}
+
+canvas.addEventListener('pointerdown', e => {
+ if (sceneState === 'lobby') { lobbyDragging = true; lobbyLastX = e.clientX; lobbyPointerStart={x:e.clientX,y:e.clientY,time:performance.now()}; }
+});
+window.addEventListener('pointermove', e => {
+ if (sceneState === 'lobby' && lobbyDragging) {
+  lobbyRotY += (e.clientX - lobbyLastX) * 0.012;
+  lobbyLastX = e.clientX;
+  if (lobbyLeaderObj) lobbyLeaderObj.root.rotation.y = lobbyRotY;
+  lobbySquadObjs.forEach((obj, idx) => {
+   if (obj) obj.root.rotation.y = LOBBY_SLOT_TRANSFORMS[idx + 1].rotY + lobbyRotY * 0.45;
+  });
+ }
+});
+window.addEventListener('pointerup', e => {
+ if(sceneState==='lobby' && lobbyPointerStart){
+  const dx=e.clientX-lobbyPointerStart.x, dy=e.clientY-lobbyPointerStart.y;
+  if(Math.hypot(dx,dy)<9 && performance.now()-lobbyPointerStart.time<500){
+   const rect=canvas.getBoundingClientRect();
+   const pointer=new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+   const rc=new THREE.Raycaster(); rc.setFromCamera(pointer,camera);
+   const roots=[lobbyLeaderObj,...lobbySquadObjs].filter(Boolean);
+   const hits=rc.intersectObjects(roots.flatMap(o=>o.root.children),true);
+   if(hits.length) openCharacterEmotes();
+  }
+ }
+ lobbyPointerStart=null; lobbyDragging = false;
+});
+
+// ============================================================================
+// 5. LOBBY PANELS, SQUAD MANAGER & LUCK ROYALE
+// ============================================================================
+
+function saveProgress(){
+ const data={diamonds,coins,rewards,equippedOutfit,equippedWeapon,equippedBackpack,matchesPlayed,bundleTokens,bundlesClaimed,totalKills,playerName};
+ try{localStorage.setItem('fahadBRsave',JSON.stringify(data));}catch(e){}
+}
+function loadProgress(){
+ try{
+  const d=JSON.parse(localStorage.getItem('fahadBRsave')||'null'); if(!d)return;
+  diamonds=d.diamonds??diamonds; coins=d.coins??coins; rewards=d.rewards||rewards;
+  equippedOutfit=d.equippedOutfit||equippedOutfit; equippedWeapon=d.equippedWeapon||equippedWeapon;
+  equippedBackpack=d.equippedBackpack||equippedBackpack; matchesPlayed=d.matchesPlayed||0;
+  bundleTokens=d.bundleTokens||0; bundlesClaimed=d.bundlesClaimed||0; totalKills=d.totalKills||0;
+  playerName=d.playerName||'FAHAD';
+ }catch(e){}
+}
+function guestLogin(){
+ playerName=(document.getElementById('loginName').value.trim()||'FAHAD').slice(0,18);
+ document.getElementById('loginScreen').style.display='none';
+ document.getElementById('profileInfo').textContent='LEVEL 50 • LOCAL SAVE';
+ document.querySelector('.profile b').textContent=playerName;
+ saveProgress(); updateCurrency(); showToast('Welcome '+playerName+'!');
+}
+function googleLogin(){
+ const clientId=window.FAHAD_GOOGLE_CLIENT_ID||'';
+ if(!clientId){showToast('Add your Google OAuth Client ID to enable Google sign-in.');document.getElementById('loginNote').textContent='To activate Google login: create a Google OAuth Web Client ID, then set window.FAHAD_GOOGLE_CLIENT_ID in the script. Guest mode works now.';return;}
+ if(!window.google?.accounts?.id){showToast('Google sign-in is loading. Try again in a moment.');return;}
+ window.google.accounts.id.initialize({client_id:clientId,callback:(response)=>{
+  try{const payload=JSON.parse(atob(response.credential.split('.')[1]));playerName=payload.name||payload.given_name||'PLAYER';document.getElementById('loginName').value=playerName;guestLogin();showToast('Google account connected: '+playerName);}catch(e){showToast('Google sign-in could not be completed.');}
+ }});
+ window.google.accounts.id.prompt();
+}
+function playLobbyEmote(index){
+ const owned=rewards.filter(r=>r.type==='emote');
+ if(!owned.length){showToast('Unlock emotes in Luck Royale first!');return;}
+ const em=owned[index]||owned[0]; lobbyEmoteText=em.emoji+' '+em.name; lobbyEmoteUntil=performance.now()+2600;
+ if(lobbyLeaderObj){lobbyLeaderObj.root.rotation.y+=Math.PI*2; lobbyLeaderObj.rightArm.rotation.x=-Math.PI*0.9;}
+ AudioFX.booyah(); showToast('✨ '+lobbyEmoteText); closePanel();
+}
+function openCharacterEmotes(){
+ if(sceneState!=='lobby')return;
+ openPanel('CHARACTER EMOTES');
+}
+
+function battleEmote(){
+ const owned=rewards.filter(r=>r.type==='emote');
+ if(!owned.length){showToast('Unlock emotes in Luck Royale first!');return;}
+ const em=owned[Math.floor(Math.random()*owned.length)];
+ showToast(em.emoji+' '+em.name+'!');
+}
+function updateCurrency() {
+ document.getElementById('diamonds').textContent = diamonds;
+ document.getElementById('coins').textContent = coins.toLocaleString();
+ saveProgress();
+}
+function changeCharacter(dir) {
+ selectedCharacter = (selectedCharacter + dir + characters.length) % characters.length;
+ AudioFX.pickup(); refreshLobbySquadAndUI();
+}
+function changeMode() {
+ mode=(mode+1)%2; AudioFX.pickup();
+ document.getElementById('mapName').textContent=mode===0?`${areas[currentArea].name} • 50 ENEMIES`:'CLASH SQUAD • 12 ENEMIES';
+}
+function selectBangladeshArea(name){
+ const idx=areas.findIndex(a=>a.name===name); if(idx<0)return;
+ currentArea=idx; document.getElementById('areaButton').textContent=areas[idx].name;
+ document.getElementById('mapName').textContent=`${areas[idx].name} • BANGLADESH MAP`;
+ AudioFX.pickup(); showToast(`🇧🇩 Deployment area: ${areas[idx].name}`); openPanel('BANGLADESH MAP');
+}
+
+function changeArea(){
+ currentArea=(currentArea+1)%areas.length;
+ document.getElementById('areaButton').textContent=areas[currentArea].name;
+ document.getElementById('mapName').textContent=`${areas[currentArea].name} • 50 ENEMIES`;
+ AudioFX.pickup(); showToast('Selected area: '+areas[currentArea].name);
+}
+function closePanel() {
+ if (diamondSpinning || fadedSpinning) return;
+ document.getElementById('lobbyPanel').style.display = 'none';
+}
+
+function openPanel(name) {
+ const desc = document.getElementById('panelDescription');
+ document.getElementById('panelTitle').textContent = name;
+ document.getElementById('lobbyPanel').style.display = 'block';
+
+ if (name === 'CHARACTER EMOTES') {
+  const owned = rewards.filter(r => r.type === 'emote');
+  desc.innerHTML = `<p>Tap an unlocked emote to make your lobby character perform it.</p><div class="panel-grid">${(owned.length ? owned : [{name:'No emotes unlocked yet',emoji:'🔒'}]).map((em,idx) => `<div class="item-card"><span class="big-emoji">${em.emoji}</span><b>${em.name}</b>${em.type === 'emote' ? `<button class="gold-btn" onclick="playLobbyEmote(${idx})">▶ USE EMOTE</button>` : '<small>Unlock emotes in Luck Royale</small>'}</div>`).join('')}</div><p>Tip: You can also click your 3D character in the lobby.</p>`;
+ } else if (name === 'SQUAD') {
+  desc.innerHTML = `
+   <p>Invite 1, 2, 3, or all 4 players into your Free Fire style 3D lobby squad:</p>
+   <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button onclick="quickInviteSquad(1);openPanel('SQUAD')">1P (Solo)</button>
+    <button onclick="quickInviteSquad(2);openPanel('SQUAD')">2P (Duo)</button>
+    <button onclick="quickInviteSquad(3);openPanel('SQUAD')">3P (Trio)</button>
+    <button class="gold-btn" onclick="quickInviteSquad(4);openPanel('SQUAD')">4P (Full Squad)</button>
+   </div>
+   <div class="panel-grid">${
+    lobbyRoster.map(bot => {
+     const inSquad = invitedSquad.some(m => m && m.id === bot.id);
+     return `<div class="item-card ${inSquad ? 'equipped' : ''}">
+      <span class="big-emoji">${bot.online ? '🟢' : '⚫'}</span>
+      <b>${bot.name}</b>
+      <small style="color:#9ad8ff">Gun: ${bot.weapon} • ${bot.online ? 'Online' : 'Idle'}</small>
+      <button class="gold-btn" onclick="toggleInviteBot('${bot.id}');openPanel('SQUAD')">${inSquad ? 'REMOVE' : 'INVITE TO LOBBY'}</button>
+     </div>`;
+    }).join('')
+   }</div>`;
+ } else if (name === 'LUCK ROYALE') {
+  renderLuckRoyale(royaleStyle);
+ } else if (name === 'VAULT') {
+  desc.innerHTML = `<p>Equip owned Outfits &amp; Backpacks onto your 3D Character!</p><div class="panel-grid">${
+   rewards.map(r => {
+    const isEq = (r.type === 'outfit' && equippedOutfit === r.name) || (r.type === 'backpack' && equippedBackpack === r.name) || r.type === 'weaponSkin';
+    return `<div class="item-card ${isEq ? 'equipped' : ''}"><span class="big-emoji">${r.emoji}</span><b>${r.name}</b><small style="color:#9ad8ff">${(r.type || 'ITEM').toUpperCase()}</small>${
+     r.type === 'outfit' ? `<button class="gold-btn" onclick="equipVaultItem('outfit','${r.name}')">${equippedOutfit === r.name ? '✔ EQUIPPED' : 'EQUIP'}</button>` : ''
+    }${
+     r.type === 'backpack' ? `<button class="gold-btn" onclick="equipVaultItem('backpack','${r.name}')">${equippedBackpack === r.name ? '✔ EQUIPPED' : 'EQUIP'}</button>` : ''
+    }${
+     r.type === 'weaponSkin' ? `<span style="color:#55ff70;font-size:12px">✔ ACTIVE ON GUNS</span>` : ''
+    }</div>`;
+   }).join('')
+  }</div>`;
+ } else if (name === 'STORE') {
+  const storeItems = [
+   { name: 'Golden Outfit', cost: 5000, emoji: '🧥', type: 'outfit' },
+   { name: 'Dragon Gun Skin', cost: 8000, emoji: '🔥', type: 'weaponSkin' },
+   { name: 'Golden Backpack', cost: 3000, emoji: '🎒', type: 'backpack' },
+   { name: 'Shadow Ninja Outfit', cost: 10000, emoji: '🥷', type: 'outfit' },
+   { name: 'Lightning Bundle', cost: 12000, emoji: '⚡', type: 'outfit' }
+  ];
+  desc.innerHTML = `<p>Available Coins: <b style="color:#ffd65a">🪙 ${coins.toLocaleString()}</b></p><div class="panel-grid">${
+   storeItems.map(it => {
+    const owned = rewards.some(r => r.name === it.name);
+    return `<div class="item-card"><span class="big-emoji">${it.emoji}</span><b>${it.name}</b><span style="color:#ffd65a">🪙 ${it.cost.toLocaleString()}</span><button class="gold-btn" ${owned ? 'disabled' : ''} onclick="buyItem('${it.name}',${it.cost},'${it.emoji}','${it.type}')">${owned ? '✔ OWNED' : 'BUY NOW'}</button></div>`;
+   }).join('')
+  }</div>`;
+ } else if (name === 'WEAPONS') {
+  desc.innerHTML = `<p>Select your primary 3D weapon:</p><div class="panel-grid">${
+   Object.values(weaponsData).map(w => `<div class="item-card ${equippedWeapon === w.name ? 'equipped' : ''}"><span class="big-emoji">🔫</span><b>${w.name}</b><small>DMG: ${w.damage}${w.pellets > 1 ? 'x' + w.pellets : ''} | MAG: ${w.ammo}</small><button class="gold-btn" onclick="selectWeapon('${w.name}')">${equippedWeapon === w.name ? '✔ EQUIPPED' : 'EQUIP'}</button></div>`).join('')
+  }</div>`;
+ } else if (name === 'MISSIONS') {
+  const readyBundles=Math.max(0,Math.floor(matchesPlayed/10)-bundlesClaimed);
+  desc.innerHTML=`<h3>🎯 MATCH REWARD MISSION</h3><p>Complete 10 matches to get 1 FREE BUNDLE TOKEN.</p><p>Matches completed: <b>${matchesPlayed}</b> • Current progress: <b>${matchesPlayed%10}/10</b></p><div style="height:12px;background:#334155;border-radius:8px;overflow:hidden;max-width:420px;margin:12px auto"><div style="height:100%;width:${(matchesPlayed%10)*10}%;background:#4ade80"></div></div><p>Free claims ready: <b>${readyBundles}</b> • Tokens: <b>🎟️ ${bundleTokens}</b></p><button class="gold-btn" onclick="claimBundleMission()" ${readyBundles<1?'disabled':''}>🎁 CLAIM FREE BUNDLE</button><p>Each Luck Royale bundle spin costs 5 tokens.</p>`;
+ } else if (name === 'BANGLADESH MAP') {
+  const dots = [['RANGPUR',27,20],['RAJSHAHI',25,40],['SYLHET',75,31],['DHAKA',53,52],['KHULNA',29,69],['BARISHAL',48,76],['CUMILLA',69,57],['CHATTOGRAM',80,76]];
+  desc.innerHTML = `<h3>🇧🇩 BANGLADESH BATTLE MAP</h3><p>Select a division to deploy there. Each location has its own arena theme.</p><div class="bd-map-wrap"><svg class="bd-map" viewBox="0 0 360 330" role="img" aria-label="Stylized map of Bangladesh with eight division markers"><path class="bd-land" d="M116 18 L153 24 174 44 207 42 226 63 248 69 261 91 286 98 297 123 282 145 294 163 278 185 288 207 268 227 253 253 231 264 219 292 197 305 180 286 160 294 144 276 124 283 111 260 91 254 81 231 64 220 73 198 54 182 64 159 49 143 65 123 57 100 76 82 84 58 104 50 Z"/><path class="bd-river" d="M92 82 Q135 111 158 139 T206 184 M65 160 Q120 170 158 191 T249 230 M155 37 Q164 95 180 139 T205 270"/>${dots.map(([n,x,y])=>`<g class="bd-dot" onclick="selectBangladeshArea('${n}')"><circle cx="${x*3.6}" cy="${y*3.3}" r="7"/><text x="${x*3.6+10}" y="${y*3.3+4}">${n}</text></g>`).join('')}</svg></div><div class="bd-area-grid">${areas.map(a=>`<button class="gold-btn" onclick="selectBangladeshArea('${a.name}')">${a.name}</button>`).join('')}</div>`;
+ } else if (name === 'CHARACTERS') {
+  desc.innerHTML = `<p>Choose your 3D Fighter:</p><div class="panel-grid">${
+   characters.map((c, idx) => `<div class="item-card ${selectedCharacter === idx ? 'equipped' : ''}"><span class="big-emoji">👤</span><b>${c.name}</b><small style="color:#9ad8ff">${c.role}</small><button class="gold-btn" onclick="selectedCharacter=${idx};refreshLobbySquadAndUI();openPanel('CHARACTERS')">${selectedCharacter === idx ? '✔ SELECTED' : 'SELECT'}</button></div>`).join('')
+  }</div>`;
+ } else if (name === 'EVENTS') {
+  const hasNY27 = rewards.some(r => r.name === '2027 New Year Legendary Bundle');
+  desc.innerHTML = `<div class="ny27-event"><div style="font-size:54px">🎆🎁🚂</div><h2 style="color:#fde68a;font-size:28px;margin:4px">HAPPY NEW YEAR 2027!</h2><p>Celebrate the new year in the FAHAD BATTLE ROYALE lobby.</p><div class="panel-grid"><div class="item-card"><span class="big-emoji">🧥</span><b>2027 Galaxy Jacket</b><small>Exclusive New Year outfit</small></div><div class="item-card"><span class="big-emoji">🎒</span><b>2027 Rocket Backpack</b><small>Limited event backpack</small></div><div class="item-card"><span class="big-emoji">🔫</span><b>Golden Year AK Skin</b><small>Exclusive weapon skin</small></div><div class="item-card"><span class="big-emoji">✨</span><b>2027 Fireworks Emote</b><small>Celebrate with your squad</small></div></div><button class="gold-btn" style="font-size:18px;padding:14px 28px" onclick="claim2027Bundle()" ${hasNY27?'disabled':''}>${hasNY27?'✔ BUNDLE CLAIMED':'🎁 CLAIM FREE 2027 BUNDLE'}</button><p style="color:#fde68a">${hasNY27?'Your 2027 bundle is waiting in your Vault.':'One free bundle per saved game profile. No coins or diamonds required.'}</p></div>`;
+ } else if (name === 'SETTINGS') {
+  desc.innerHTML = `<h3>⚙️ SETTINGS</h3><div style="max-width:340px;margin:15px auto;display:flex;flex-direction:column;gap:12px"><button onclick="AudioFX.toggle();openPanel('SETTINGS')">🔊 Sound: ${AudioFX.enabled ? 'ON' : 'OFF'}</button><button onclick="highGraphics=!highGraphics;renderer.shadowMap.enabled=highGraphics;renderer.shadowMap.needsUpdate=true;renderer.setPixelRatio(getRenderPixelRatio());openPanel('SETTINGS')">🖥️ Shadows: ${highGraphics ? 'HIGH' : 'LOW'}</button></div>`;
+ } else if (name === 'INVITE FRIENDS') {
+  openPanel('SQUAD');
+ }
+}
+
+function equipVaultItem(type, name) {
+ if (type === 'outfit') equippedOutfit = name;
+ if (type === 'backpack') equippedBackpack = name;
+ AudioFX.pickup(); refreshLobbySquadAndUI(); openPanel('VAULT'); showToast(`Equipped ${name}!`);
+}
+function selectWeapon(name) {
+ equippedWeapon = name; AudioFX.pickup(); refreshLobbySquadAndUI(); openPanel('WEAPONS'); showToast(`Equipped ${name}!`);
+}
+function buyItem(item, cost, emoji, type) {
+ if (coins < cost) { showToast('❌ Not enough coins!'); return; }
+ coins -= cost; rewards.push({ name: item, emoji, type });
+ if (type === 'outfit') equippedOutfit = item;
+ if (type === 'backpack') equippedBackpack = item;
+ AudioFX.booyah(); updateCurrency(); refreshLobbySquadAndUI(); openPanel('STORE'); showToast(`🎉 Unlocked ${item}!`);
+}
+function claimMission() {
+ const r = document.getElementById('missionResult');
+ if (missionClaimed) return;
+ if (totalKills < 1) { r.textContent = '❌ Get at least 1 kill first!'; return; }
+ diamonds += 100; missionClaimed = true; AudioFX.booyah(); updateCurrency(); openPanel('MISSIONS'); showToast('🏆 +100 Diamonds!');
+}
+
+
+function claimBundleMission(){
+ const ready=Math.max(0,Math.floor(matchesPlayed/10)-bundlesClaimed);
+ if(ready<1){showToast('Complete 10 matches first!');return;}
+ bundlesClaimed++; bundleTokens++; saveProgress(); AudioFX.booyah(); openPanel('MISSIONS'); showToast('🎁 FREE BUNDLE TOKEN CLAIMED!');
+}
+let bundleSpinBusy = false;
+function spinBundleRoyale(){
+ if (bundleSpinBusy) return;
+ if (bundleTokens < 5) { showToast('You need 5 bundle tokens!'); return; }
+ bundleSpinBusy = true;
+ bundleTokens -= 5; saveProgress();
+ const pool = prizeList.filter(p => p.type === 'emote' || p.type === 'outfit');
+ const prize = pool[Math.floor(Math.random() * pool.length)];
+ const result = document.getElementById('bundleResult');
+ if (result) result.textContent = '🎁 Opening your bundle...';
+ const spinButton = document.querySelector('#panelDescription button.gold-btn');
+ if (spinButton) spinButton.disabled = true;
+ setTimeout(() => {
+  grantPrize(prize); saveProgress();
+  const r = document.getElementById('bundleResult');
+  if (r) r.innerHTML = `🎉 YOU WON ${prize.emoji} <b>${prize.name}</b>!`;
+  bundleSpinBusy = false;
+  showToast('Bundle opened: ' + prize.name);
+  if (document.getElementById('lobbyPanel').style.display === 'block') renderLuckRoyale('bundle');
+ }, 1100);
+}
+
+function renderLuckRoyale(style) {
+ royaleStyle = style;
+ const desc = document.getElementById('panelDescription');
+ const tabs=`<div class="royale-tabs"><button class="${style==='diamond'?'active':''}" onclick="renderLuckRoyale('diamond')">💎 DIAMOND ROYALE</button><button class="${style==='faded'?'active':''}" onclick="renderLuckRoyale('faded')">🎯 FADED WHEEL</button><button class="${style==='bundle'?'active':''}" onclick="renderLuckRoyale('bundle')">🎟️ EMOTE / BUNDLE ROYALE</button></div>`;
+ if(style==='bundle'){
+  const pool=prizeList.filter(p=>p.type==='emote'||p.type==='outfit');
+  desc.innerHTML=tabs+`<h3>🎟️ EMOTE & BUNDLE ROYALE</h3><p>Special outfits: 🍌 Kola Baba and 🍎 Apple Baba. Use 5 free bundle tokens for one spin.</p><p>Your tokens: <b>🎟️ ${bundleTokens}</b></p><div class="prize-grid">${pool.map(p=>`<div class="prize-card"><span class="emoji">${p.emoji}</span><b>${p.name}</b></div>`).join('')}</div><button class="gold-btn" onclick="spinBundleRoyale()" ${bundleTokens<5?'disabled':''}>SPIN • 5 TOKENS</button><div id="bundleResult" class="result-box">Good luck!</div>`;
+ } else if (style === 'diamond') {
+  desc.innerHTML = tabs + `<p>Diamonds: <b id="royaleDiamonds" style="color:#70d4ff">💎 ${diamonds}</b> | 1 Spin = 18 💎 | 5 Spins = 90 💎</p><div class="royale-layout"><div class="wheel-wrap"><div class="wheel-pointer"></div><div class="wheel" id="prizeWheel" style="background:conic-gradient(${prizeList.map((p,i)=>`${['#8a2be2','#152d65','#b52d75','#143f70'][i%4]} ${i*360/prizeList.length}deg ${(i+1)*360/prizeList.length}deg`).join(',')});transform:rotate(${wheelRotation}deg)">${prizeList.map((p,i)=>`<div class="wheel-label" style="--angle:${i*360/prizeList.length+180/prizeList.length}deg">${p.emoji}<br>${p.name}</div>`).join('')}</div><div class="wheel-center">LUCK<br>ROYAL</div></div><div class="royale-side"><h3>🎁 SPIN &amp; WIN</h3><button class="gold-btn" id="diamondSpinOne" onclick="spinDiamond(1)">1 SPIN - 18 💎</button><button class="gold-btn" id="diamondSpinFive" onclick="spinDiamond(5)">5 SPINS - 90 💎</button><div id="diamondResult" class="result-box">Good luck!</div></div></div>`;
+ } else {
+  if (!fadedPool.length) fadedPool = prizeList.map((p, i) => ({ ...p, id: i }));
+  desc.innerHTML = tabs + `<p>Diamonds: <b id="royaleDiamonds" style="color:#70d4ff">💎 ${diamonds}</b> | Remove 2 prizes first!</p><div class="prize-grid" id="fadedGrid">${fadedPool.map(p => {
+   const rem = fadedRemoved.includes(p.id);
+   return `<button class="prize-card ${rem ? 'selected-remove' : ''}" onclick="toggleFaded(${p.id})" ${fadedSpinning ? 'disabled' : ''}><span class="emoji">${p.emoji}</span><b>${p.name}</b><span class="remove-mark">${rem ? 'REMOVED' : 'TAP TO REMOVE'}</span></button>`;
+  }).join('')}</div><p>Removed: <b>${fadedRemoved.length}/2</b></p><button class="gold-btn" id="fadedSpinOne" onclick="spinFaded(1)">1 SPIN - 18 💎</button><button class="gold-btn" id="fadedSpinFive" onclick="spinFaded(5)">5 SPINS - 90 💎</button><div id="fadedResult" class="result-box">Remove 2 prizes, then spin!</div>`;
+ }
+}
+
+function spinDiamond(count) {
+ const cost = count === 5 ? 90 : 18;
+ if (diamondSpinning || diamonds < cost) { showToast(diamonds < cost ? '❌ Not enough diamonds!' : 'Spinning...'); return; }
+ diamonds -= cost; updateCurrency();
+ const rd = document.getElementById('royaleDiamonds'); if (rd) rd.textContent = '💎 ' + diamonds;
+ diamondSpinning = true;
+ document.getElementById('diamondSpinOne').disabled = true; document.getElementById('diamondSpinFive').disabled = true;
+ const wheel = document.getElementById('prizeWheel'), result = document.getElementById('diamondResult');
+ let done = 0; result.innerHTML = '<p>🎡 Spinning...</p>';
+ (function nextSpin() {
+  if (done >= count) { diamondSpinning = false; const b1 = document.getElementById('diamondSpinOne'), b5 = document.getElementById('diamondSpinFive'); if (b1) b1.disabled = false; if (b5) b5.disabled = false; return; }
+  AudioFX.spin();
+  const idx = Math.floor(Math.random() * prizeList.length), prize = prizeList[idx];
+  const target=(360-(idx*360/prizeList.length+180/prizeList.length))%360;
+  wheelRotation += 360 * 5 + target - (wheelRotation % 360);
+  if (wheel) wheel.style.transform = `rotate(${wheelRotation}deg)`;
+  setTimeout(() => { grantPrize(prize); done++; result.innerHTML += `<p>🎉 Won: ${prize.emoji} <b>${prize.name}</b></p>`; nextSpin(); }, 4050);
+ })();
+}
+
+function toggleFaded(id) {
+ if (fadedSpinning) return;
+ if (fadedRemoved.includes(id)) fadedRemoved = fadedRemoved.filter(x => x !== id);
+ else { if (fadedRemoved.length >= 2) { showToast('Remove only 2 prizes!'); return; } fadedRemoved.push(id); }
+ renderLuckRoyale('faded');
+}
+
+function spinFaded(count) {
+ const cost = count === 5 ? 90 : 18;
+ if (fadedSpinning || fadedRemoved.length !== 2 || diamonds < cost) {
+  showToast(fadedRemoved.length !== 2 ? '❌ Remove 2 prizes first!' : '❌ Not enough diamonds!'); return;
+ }
+ diamonds -= cost; updateCurrency();
+ const rd = document.getElementById('royaleDiamonds'); if (rd) rd.textContent = '💎 ' + diamonds;
+ fadedSpinning = true;
+ document.getElementById('fadedSpinOne').disabled = true; document.getElementById('fadedSpinFive').disabled = true;
+ let done = 0; const result = document.getElementById('fadedResult'); result.innerHTML = '<p>🎯 Spinning...</p>';
+ (function next() {
+  if (done >= count) { fadedSpinning = false; const b1 = document.getElementById('fadedSpinOne'), b5 = document.getElementById('fadedSpinFive'); if (b1) b1.disabled = false; if (b5) b5.disabled = false; return; }
+  const avail = fadedPool.filter(p => !fadedRemoved.includes(p.id));
+  const win = avail[Math.floor(Math.random() * avail.length)];
+  const cards = [...document.querySelectorAll('#fadedGrid .prize-card')];
+  cards.forEach(c => c.classList.remove('winner'));
+  const idx = fadedPool.findIndex(p => p.id === win.id);
+  if (cards[idx]) cards[idx].classList.add('winner');
+  AudioFX.spin();
+  setTimeout(() => { grantPrize(win); result.innerHTML += `<p>🎉 Won: ${win.emoji} <b>${win.name}</b></p>`; done++; next(); }, 950);
+ })();
+}
+
+function grantPrize(prize) {
+ if (prize.bonus) { diamonds += prize.bonus; updateCurrency(); const rd = document.getElementById('royaleDiamonds'); if (rd) rd.textContent = '💎 ' + diamonds; AudioFX.pickup(); return; }
+ if (!rewards.some(r => r.name === prize.name)) rewards.push({ name: prize.name, emoji: prize.emoji, type: prize.type });
+ if (prize.type === 'outfit') equippedOutfit = prize.name;
+ if (prize.type === 'backpack') equippedBackpack = prize.name;
+ refreshLobbySquadAndUI(); AudioFX.booyah(); saveProgress();
+}
+
+// ============================================================================
+// 6. FULL 3D BATTLE ROYALE: 5 ENEMY BOTS + INVITED SQUADMATES
+// ============================================================================
+const MAP_HALF = 420;
+let player3D = null, playerState = null;
+let teammates3D = [], bots3D = [], bullets3D = [], particles3D = [], loot3D = [], colliders = [];
+let safeZoneMesh = null, zoneRadius = 125, battleElapsed = 0, fireCooldown = 0, reloadTimer = 0;
+
+const keys = {};
+let mouseNDC = new THREE.Vector2(0, 0), mouseDown = false;
+let raycaster = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.2);
+let joyVec = { x: 0, y: 0 }, mobileFire = false;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function startGame() {
+ closePanel();
+ sceneState = 'battle';
+ document.getElementById('start').style.display = 'none';
+ document.getElementById('hud').style.display = 'flex';
+ document.getElementById('minimapWrap').style.display = 'block';
+  document.getElementById('emoteQuick').style.display='block';
+ if (matchMedia('(pointer:coarse)').matches) document.getElementById('battleControls').style.display = 'flex';
+ else document.getElementById('help').style.display = 'block';
+ buildBattleWorld();
+ AudioFX.pickup();
+}
+
+function buildBattleWorld() {
+ scene.clear();
+ teammates3D = []; bots3D = []; bullets3D = []; particles3D = []; loot3D = []; colliders = [];
+ const isClash = mode === 1, arenaHalf = isClash ? 95 : MAP_HALF;
+ zoneRadius = arenaHalf * 0.96; battleElapsed = 0; fireCooldown = 0; reloadTimer = 0;
+
+ const areaTheme=areas[currentArea], ox=0, oz=0;
+  scene.background = new THREE.Color(isClash ? 0x1e293b : areaTheme.sky);
+ scene.fog = new THREE.FogExp2(isClash ? 0x1e293b : areaTheme.sky, 0.0018);
+
+ scene.add(new THREE.HemisphereLight(0xffffff, 0x3f6212, 0.85));
+ const sun = new THREE.DirectionalLight(0xfffbeb, 1.45);
+ sun.position.set(60, 110, 50); sun.castShadow = highGraphics;
+ sun.shadow.mapSize.set(highGraphics ? 4096 : 2048, highGraphics ? 4096 : 2048);
+ const d = 140; sun.shadow.camera.left = -d; sun.shadow.camera.right = d; sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+ scene.add(sun);
+
+ const ground = new THREE.Mesh(new THREE.PlaneGeometry(arenaHalf * 2.4, arenaHalf * 2.4), new THREE.MeshStandardMaterial({ color: isClash ? 0x475569 : areaTheme.color, roughness: 0.9 }));
+ ground.rotation.x=-Math.PI/2;ground.position.set(ox,0,oz);ground.receiveShadow=true;scene.add(ground);
+  if(!isClash){
+   areas.forEach((a,idx)=>{
+    const sign=makeNameSprite(idx===0?'CUMILLA • CENTRAL':a.name,'#102235','#facc15');
+    sign.position.set(a.x,10,a.z); sign.scale.set(13,3.2,1); scene.add(sign);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(13,15,48),new THREE.MeshBasicMaterial({color:idx===currentArea?0xffd65a:0x38bdf8,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;ring.position.set(a.x,0.08,a.z);scene.add(ring);
+   });
+  }
+
+ const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+ const roadX = new THREE.Mesh(new THREE.PlaneGeometry(arenaHalf * 2, 10), roadMat); roadX.rotation.x = -Math.PI / 2; roadX.position.set(ox,0.03,oz); roadX.receiveShadow = true;
+ const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(10, arenaHalf * 2), roadMat); roadZ.rotation.x = -Math.PI / 2; roadZ.position.set(ox,0.03,oz); roadZ.receiveShadow = true;
+ scene.add(roadX, roadZ);
+
+ const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+ const bSize = arenaHalf * 2;
+ [[ox,3,oz-arenaHalf,bSize,6,2],[ox,3,oz+arenaHalf,bSize,6,2],[ox-arenaHalf,3,oz,2,6,bSize],[ox+arenaHalf,3,oz,2,6,bSize]].forEach(([x, y, z, w, h, dep]) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dep), wallMat); m.position.set(x, y, z); scene.add(m);
+ });
+
+ const buildingColors = [0xc29b6e, 0x94a3b8, 0xb45309, 0x64748b];
+ for (let i = 0; i < (isClash ? 20 : 100); i++) {
+  const bx=ox+rand(-arenaHalf+18,arenaHalf-18),bz=oz+rand(-arenaHalf+18,arenaHalf-18);
+  if (Math.hypot(bx, bz) < 18 || Math.abs(bx) < 11 || Math.abs(bz) < 11) continue;
+  const bw = rand(8, 14), bd = rand(8, 14), bh = rand(5.5, 11);
+  const bGroup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), new THREE.MeshStandardMaterial({ color: buildingColors[i % buildingColors.length], roughness: 0.75 }));
+  body.position.y = bh / 2; body.castShadow = true; body.receiveShadow = true; bGroup.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.6, 0.6, bd + 0.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+  roof.position.y = bh + 0.3; roof.castShadow = true; bGroup.add(roof);
+  bGroup.position.set(bx, 0, bz); scene.add(bGroup);
+  colliders.push({ minX: bx - bw / 2 - 0.7, maxX: bx + bw / 2 + 0.7, minZ: bz - bd / 2 - 0.7, maxZ: bz + bd / 2 + 0.7 });
+ }
+
+ const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+ const leavesMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+ for (let i = 0; i < (isClash ? 28 : 220); i++) {
+  const tx=ox+rand(-arenaHalf+8,arenaHalf-8),tz=oz+rand(-arenaHalf+8,arenaHalf-8);
+  if (Math.hypot(tx, tz) < 12 || Math.abs(tx) < 7 || Math.abs(tz) < 7) continue;
+  const tGroup = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.6, 7), trunkMat); trunk.position.y = 1.3; trunk.castShadow = true;
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 3.8, 8), leavesMat); c1.position.y = 3.8; c1.castShadow = true;
+  const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.0, 8), leavesMat); c2.position.y = 5.4; c2.castShadow = true;
+  tGroup.add(trunk, c1, c2); tGroup.position.set(tx, 0, tz); scene.add(tGroup);
+  colliders.push({ minX: tx - 0.8, maxX: tx + 0.8, minZ: tz - 0.8, maxZ: tz + 0.8 });
+ }
+
+ for(let i=0;i<(isClash?30:130);i++)spawnLoot(ox+rand(-arenaHalf+10,arenaHalf-10),oz+rand(-arenaHalf+10,arenaHalf-10));
+
+ safeZoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 28, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+ safeZoneMesh.position.set(isClash?0:areaTheme.x,14,isClash?0:areaTheme.z); safeZoneMesh.scale.set(zoneRadius,1,zoneRadius); scene.add(safeZoneMesh);
+
+ // Spawn Player (FAHAD)
+ const wCfg = weaponsData[equippedWeapon] || weaponsData.AK47;
+ player3D = create3DCharacter(characters[selectedCharacter], equippedOutfit, equippedWeapon, equippedBackpack, false, characters[selectedCharacter].name, '#ffd65a');
+ scene.add(player3D.root);
+ kills = 0;
+ playerState = { x: isClash?0:areaTheme.x, y: 0, z: isClash?0:areaTheme.z, vy: 0, grounded: true, angle: 0, hp: 200, maxHp: 200, armor: 50, ammo: wCfg.ammo, maxAmmo: wCfg.ammo, medkits: 2, walkCycle: 0, recoil: 0 };
+
+ // Spawn Invited Lobby Squadmates fighting alongside the player
+ const activeMates = invitedSquad.filter(Boolean);
+ activeMates.forEach((mate, idx) => {
+  const offsetAngle = ((idx + 1) / (activeMates.length + 1)) * Math.PI * 1.4 - 0.7;
+  const mx = Math.sin(offsetAngle) * 4.5, mz = Math.cos(offsetAngle) * 4.5;
+  const meshObj = create3DCharacter(mate, 'Default', mate.weapon, 'None', false, mate.name, '#4ade80');
+  meshObj.root.position.set(mx, 0, mz);
+  scene.add(meshObj.root);
+  teammates3D.push({ meshObj, name: mate.name, weaponId: mate.weapon, x: mx, z: mz, angle: 0, cooldown: rand(0.8, 1.8), walkCycle: rand(0, 6) });
+ });
+
+ // Spawn EXACTLY 5 Enemy Bots
+ const enemyBotCount = isClash ? 12 : 50;
+ const enemyWeapons = ['AK47', 'MP40', 'Shotgun', 'Sniper', 'AK47'];
+ const enemyNames = Array.from({length:enemyBotCount},(_,i)=>'Enemy-'+String(i+1).padStart(2,'0'));
+ for (let i = 0; i < enemyBotCount; i++) {
+  const ang = (i / enemyBotCount) * Math.PI * 2 + rand(-0.25, 0.25);
+  const dist = rand(arenaHalf * 0.42, arenaHalf * 0.82);
+  const bx = playerState.x + Math.cos(ang) * dist, bz = playerState.z + Math.sin(ang) * dist;
+  const bw = enemyWeapons[i % enemyWeapons.length];
+  const enemyProfile = { skinColor: 0xd8a47f, jacketColor: 0xb91c1c, pantsColor: 0x1f2937, bootsColor: 0x111111, hairColor: 0x111111, accessory: 'reference', accentColor: 0xff4444 };
+  const meshObj = create3DCharacter(enemyProfile, 'Default', bw, 'None', true, enemyNames[i], '#f87171');
+  meshObj.root.position.set(bx, 0, bz);
+  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.16), new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide })); hpBg.position.y = 3.45;
+  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.11), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })); hpFill.position.set(0, 3.45, 0.01);
+  meshObj.root.add(hpBg, hpFill); scene.add(meshObj.root);
+  bots3D.push({ meshObj, hpFill, weaponId: bw, x: bx, z: bz, hp: 100, angle: 0, speed: rand(6.5, 9.2), cooldown: rand(0.8, 2.2), walkCycle: rand(0, 5), strafeDir: Math.random() < 0.5 ? 1 : -1 });
+ }
+ updateBattleHUD();
+}
+
+function spawnLoot(x, z, forcedType = null) {
+ const types = ['ammo', 'medkit', 'armor'], type = forcedType || types[Math.floor(Math.random() * types.length)];
+ const color = type === 'medkit' ? 0xef4444 : (type === 'armor' ? 0x38bdf8 : 0xfacc15);
+ const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.3 }));
+ mesh.position.set(x, 0.65, z); mesh.castShadow = true; scene.add(mesh); loot3D.push({ mesh, x, z, type });
+}
+
+function resolveCollision(x, z, radius = 0.65) {
+ const limit=(mode===1?95:MAP_HALF)-1.5,centerX=0,centerZ=0;
+ x=Math.max(centerX-limit,Math.min(centerX+limit,x));z=Math.max(centerZ-limit,Math.min(centerZ+limit,z));
+ for (const c of colliders) {
+  if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) {
+   const minPen = Math.min((x + radius) - c.minX, c.maxX - (x - radius), (z + radius) - c.minZ, c.maxZ - (z - radius));
+   if (minPen === (x + radius) - c.minX) x = c.minX - radius;
+   else if (minPen === c.maxX - (x - radius)) x = c.maxX + radius;
+   else if (minPen === (z + radius) - c.minZ) z = c.minZ - radius;
+   else z = c.maxZ + radius;
+  }
+ }
+ return { x, z };
+}
+
+function spawnBullet(x, y, z, angle, owner, weaponId) {
+ const wCfg = weaponsData[weaponId] || weaponsData.AK47;
+ for (let p = 0; p < wCfg.pellets; p++) {
+  const sa = angle + rand(-wCfg.spread, wCfg.spread);
+  const color = owner === 'enemy' ? 0xff5533 : (owner === 'teammate' ? 0x4ade80 : 0xffee55);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), new THREE.MeshBasicMaterial({ color }));
+  mesh.position.set(x + Math.sin(sa) * 1.1, y, z + Math.cos(sa) * 1.1); scene.add(mesh);
+  bullets3D.push({ mesh, vx: Math.sin(sa) * wCfg.speed, vz: Math.cos(sa) * wCfg.speed, damage: wCfg.damage, owner, life: 1.4 });
+ }
+}
+
+function spawnHitParticles(x, y, z, color) {
+ for (let i = 0; i < 7; i++) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), new THREE.MeshBasicMaterial({ color }));
+  mesh.position.set(x, y, z); scene.add(mesh);
+  particles3D.push({ mesh, vx: rand(-6, 6), vy: rand(2, 8), vz: rand(-6, 6), life: 0.35 });
+ }
+}
+
+function playerShoot() {
+ if (sceneState !== 'battle' || !playerState || playerState.ammo <= 0 || reloadTimer > 0 || fireCooldown > 0) return;
+ const wCfg = weaponsData[equippedWeapon] || weaponsData.AK47;
+ if (matchMedia('(pointer:coarse)').matches && bots3D.length > 0) {
+  let nearest = null, bestD = 48;
+  for (const b of bots3D) { const d = Math.hypot(b.x - playerState.x, b.z - playerState.z); if (d < bestD) { bestD = d; nearest = b; } }
+  if (nearest) playerState.angle = Math.atan2(nearest.x - playerState.x, nearest.z - playerState.z);
+ }
+ spawnBullet(playerState.x, playerState.y + 1.45, playerState.z, playerState.angle, 'player', equippedWeapon);
+ playerState.ammo--; fireCooldown = wCfg.fireRate; playerState.recoil = 0.22; player3D.muzzleFlash.material.opacity = 1;
+ AudioFX.shoot(equippedWeapon);
+ if (playerState.ammo === 0) triggerReload();
+}
+
+function triggerReload() { if (playerState && playerState.ammo < playerState.maxAmmo && reloadTimer <= 0) { reloadTimer = 1.35; AudioFX.reload(); showToast('↻ Reloading...'); } }
+function triggerHeal() { if (playerState && playerState.medkits > 0 && playerState.hp < playerState.maxHp) { playerState.hp = Math.min(playerState.maxHp, playerState.hp + 70); playerState.medkits--; AudioFX.heal(); spawnHitParticles(playerState.x, playerState.y + 1.5, playerState.z, 0x4ade80); showToast('❤️ +70 HP Restored!'); } }
+function triggerJump() { if (playerState && playerState.grounded) { playerState.vy = 11.5; playerState.grounded = false; } }
+
+function updateBattleHUD() {
+ if (!playerState) return;
+ document.getElementById('alive').textContent = bots3D.length + 1 + teammates3D.length;
+ document.getElementById('squadCountHud').textContent = 1 + teammates3D.length;
+ document.getElementById('health').textContent = Math.max(0, Math.ceil(playerState.hp));
+ document.getElementById('armor').textContent = Math.max(0, Math.ceil(playerState.armor));
+ document.getElementById('hudWeapon').textContent = equippedWeapon;
+ document.getElementById('ammo').textContent = reloadTimer > 0 ? '...' : playerState.ammo;
+ document.getElementById('maxAmmo').textContent = playerState.maxAmmo;
+ document.getElementById('kills').textContent = kills;
+ document.getElementById('medkits').textContent = playerState.medkits;
+}
+
+function drawMinimap() {
+ const mm = document.getElementById('minimap'), mctx = mm.getContext('2d'), size = mm.width, scale = size/180, cx=size/2, cz=size/2;
+ mctx.clearRect(0, 0, size, size); mctx.fillStyle = '#0d1926'; mctx.fillRect(0, 0, size, size);
+ mctx.strokeStyle = '#38bdf8'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(cx,cz,Math.min(70,zoneRadius*scale),0,Math.PI*2);mctx.stroke();
+ mctx.fillStyle='#facc15';for(const l of loot3D){const x=cx+(l.x-playerState.x)*scale,z=cz+(l.z-playerState.z)*scale;if(x>0&&x<size&&z>0&&z<size)mctx.fillRect(x-1.5,z-1.5,3,3);}
+ mctx.fillStyle='#ef4444';for(const b of bots3D){const x=cx+(b.x-playerState.x)*scale,z=cz+(b.z-playerState.z)*scale;if(x>0&&x<size&&z>0&&z<size){mctx.beginPath();mctx.arc(x,z,2.8,0,Math.PI*2);mctx.fill();}}
+ mctx.fillStyle='#38bdf8';for(const m of teammates3D){const x=cx+(m.x-playerState.x)*scale,z=cz+(m.z-playerState.z)*scale;mctx.beginPath();mctx.arc(x,z,3,0,Math.PI*2);mctx.fill();}
+ const px=cx,pz=cz;
+ mctx.strokeStyle = '#4ade80'; mctx.beginPath(); mctx.moveTo(px, pz); mctx.lineTo(px + Math.sin(playerState.angle) * 11, pz + Math.cos(playerState.angle) * 11); mctx.stroke();
+ mctx.fillStyle = '#4ade80'; mctx.beginPath(); mctx.arc(px, pz, 4, 0, Math.PI * 2); mctx.fill();
+}
+
+function endBattle(win) {
+ sceneState='lobby';totalKills+=kills;matchesPlayed++;saveProgress();
+ const rewardCoins = kills * 500 + (win ? 2500 : 300); coins += rewardCoins; updateCurrency();
+ ['hud', 'minimapWrap', 'battleControls', 'help', 'zoneWarning','emoteQuick'].forEach(id => document.getElementById(id).style.display = 'none');
+ document.getElementById('start').style.display = 'flex';
+ buildLobbyScene();
+ document.getElementById('profileInfo').textContent = `LEVEL 50 • TOTAL KILLS ${totalKills}`;
+ document.getElementById('characterName').textContent = win ? '🏆 BOOYAH!' : '💀 ELIMINATED';
+ document.getElementById('mapName').textContent = `${areas[currentArea].name} • ${matchesPlayed} MATCHES`;
+ document.querySelector('.start-button').textContent = 'PLAY AGAIN';
+ if (win) AudioFX.booyah();
+ showToast(win ? `🏆 BOOYAH! +${rewardCoins} Coins!` : `Match Ended • +${rewardCoins} Coins`);
+}
+
+function updateBattle(dt) {
+ battleElapsed += dt; fireCooldown = Math.max(0, fireCooldown - dt);
+ playerState.recoil = Math.max(0, playerState.recoil - dt * 1.8);
+ player3D.muzzleFlash.material.opacity = Math.max(0, player3D.muzzleFlash.material.opacity - dt * 14);
+ if (reloadTimer > 0) { reloadTimer -= dt; if (reloadTimer <= 0) playerState.ammo = playerState.maxAmmo; }
+
+ zoneRadius = Math.max(mode === 1 ? 12 : 16, zoneRadius - dt * 1.15);
+ if (safeZoneMesh) { safeZoneMesh.scale.set(zoneRadius,1,zoneRadius); safeZoneMesh.position.x=playerState.x; safeZoneMesh.position.z=playerState.z; }
+
+ let moveX = 0, moveZ = 0;
+ if (keys['w'] || keys['arrowup']) moveZ -= 1; if (keys['s'] || keys['arrowdown']) moveZ += 1;
+ if (keys['a'] || keys['arrowleft']) moveX -= 1; if (keys['d'] || keys['arrowright']) moveX += 1;
+ moveX += joyVec.x; moveZ += joyVec.y;
+ const moveLen = Math.hypot(moveX, moveZ);
+ if (moveLen > 0.05) {
+  const nx = moveX / Math.max(1, moveLen), nz = moveZ / Math.max(1, moveLen);
+  const res = resolveCollision(playerState.x + nx * 13.5 * dt, playerState.z + nz * 13.5 * dt);
+  playerState.x = res.x; playerState.z = res.z; playerState.walkCycle += dt * 12;
+  if (matchMedia('(pointer:coarse)').matches && !mobileFire) playerState.angle = Math.atan2(nx, nz);
+ } else playerState.walkCycle = 0;
+
+ if (!playerState.grounded) {
+  playerState.vy -= 28 * dt; playerState.y += playerState.vy * dt;
+  if (playerState.y <= 0) { playerState.y = 0; playerState.vy = 0; playerState.grounded = true; }
+ }
+ if (!matchMedia('(pointer:coarse)').matches) {
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hitPt = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(groundPlane, hitPt)) playerState.angle = Math.atan2(hitPt.x - playerState.x, hitPt.z - playerState.z);
+ }
+
+ player3D.root.position.set(playerState.x, playerState.y, playerState.z);
+ player3D.root.rotation.y = playerState.angle;
+ const legSwing = Math.sin(playerState.walkCycle) * 0.65;
+ player3D.leftLeg.rotation.x = legSwing; player3D.rightLeg.rotation.x = -legSwing;
+ player3D.rightArm.rotation.x = -Math.PI * 0.42 - playerState.recoil;
+ player3D.leftArm.rotation.x = -Math.PI * 0.36 + (Math.abs(legSwing) * 0.12);
+ if (mouseDown || mobileFire) playerShoot();
+
+ // Third-person over-the-shoulder camera: keep the full fighter visible.
+ const camBack = 8.2, camSide = 2.0;
+ const desiredCamX = playerState.x - Math.sin(playerState.angle) * camSide;
+ const desiredCamZ = playerState.z - Math.cos(playerState.angle) * camSide;
+ const shoulderX = desiredCamX - Math.sin(playerState.angle) * camBack;
+ const shoulderZ = desiredCamZ - Math.cos(playerState.angle) * camBack;
+ camera.position.x += (shoulderX - camera.position.x) * Math.min(1, dt * 7);
+ camera.position.y += ((playerState.y + 5.2) - camera.position.y) * Math.min(1, dt * 7);
+ camera.position.z += (shoulderZ - camera.position.z) * Math.min(1, dt * 7);
+ camera.lookAt(playerState.x + Math.sin(playerState.angle) * 2.2,
+               playerState.y + 1.45,
+               playerState.z + Math.cos(playerState.angle) * 2.2);
+
+ // Update Invited Squadmates AI (follow & assist against the 5 enemy bots)
+ teammates3D.forEach((m, mIdx) => {
+  m.meshObj.muzzleFlash.material.opacity = Math.max(0, m.meshObj.muzzleFlash.material.opacity - dt * 14);
+  let targetBot = null, bestD = 42;
+  for (const b of bots3D) {
+   const d = Math.hypot(b.x - m.x, b.z - m.z);
+   if (d < bestD) { bestD = d; targetBot = b; }
+  }
+  const slotAngle = ((mIdx + 1) / 4) * Math.PI * 2;
+  const followX = playerState.x + Math.sin(slotAngle) * 5.2;
+  const followZ = playerState.z + Math.cos(slotAngle) * 5.2;
+  const destX = targetBot ? targetBot.x : followX;
+  const destZ = targetBot ? targetBot.z : followZ;
+  const dx = destX - m.x, dz = destZ - m.z, dist = Math.hypot(dx, dz);
+
+  if (targetBot) {
+   m.angle = Math.atan2(targetBot.x - m.x, targetBot.z - m.z);
+   m.cooldown -= dt;
+   if (m.cooldown <= 0 && bestD < 38) {
+    spawnBullet(m.x, 1.45, m.z, m.angle + rand(-0.08, 0.08), 'teammate', m.weaponId);
+    m.meshObj.muzzleFlash.material.opacity = 1;
+    m.cooldown = rand(1.1, 2.0);
+   }
+  } else if (dist > 1.5) {
+   m.angle = Math.atan2(dx, dz);
+  }
+
+  let moving = false;
+  if (dist > (targetBot ? 14 : 2.2)) {
+   const res = resolveCollision(m.x + Math.sin(m.angle) * 8.5 * dt, m.z + Math.cos(m.angle) * 8.5 * dt);
+   m.x = res.x; m.z = res.z; m.walkCycle += dt * 11; moving = true;
+  } else {
+   m.walkCycle = 0;
+  }
+  m.meshObj.root.position.set(m.x, 0, m.z);
+  m.meshObj.root.rotation.y = m.angle;
+  const swing = moving ? Math.sin(m.walkCycle) * 0.55 : 0;
+  m.meshObj.leftLeg.rotation.x = swing; m.meshObj.rightLeg.rotation.x = -swing;
+ });
+
+ // Update 5 Enemy Bots AI
+ for (let i = bots3D.length - 1; i >= 0; i--) {
+  const b = bots3D[i];
+  b.meshObj.muzzleFlash.material.opacity = Math.max(0, b.meshObj.muzzleFlash.material.opacity - dt * 14);
+  const dx = playerState.x - b.x, dz = playerState.z - b.z, dist = Math.hypot(dx, dz);
+  b.angle = Math.atan2(dx, dz);
+  let stepX = 0, stepZ = 0;
+  if (dist > 16) { stepX = Math.sin(b.angle) * b.speed * dt; stepZ = Math.cos(b.angle) * b.speed * dt; }
+  else {
+   const sAng = b.angle + (Math.PI / 2) * b.strafeDir;
+   stepX = Math.sin(sAng) * b.speed * 0.55 * dt; stepZ = Math.cos(sAng) * b.speed * 0.55 * dt;
+   b.cooldown -= dt;
+   if (b.cooldown <= 0 && dist < 44) { spawnBullet(b.x, 1.45, b.z, b.angle + rand(-0.08, 0.08), 'enemy', b.weaponId); b.meshObj.muzzleFlash.material.opacity = 1; b.cooldown = rand(1.15, 2.25); }
+  }
+  const bRes = resolveCollision(b.x + stepX, b.z + stepZ);
+  b.x = bRes.x; b.z = bRes.z; b.walkCycle += dt * 10;
+  b.meshObj.root.position.set(b.x, 0, b.z); b.meshObj.root.rotation.y = b.angle;
+  const bSwing = Math.sin(b.walkCycle) * 0.55;
+  b.meshObj.leftLeg.rotation.x = bSwing; b.meshObj.rightLeg.rotation.x = -bSwing;
+  const hpRatio = Math.max(0, b.hp / 100);
+  b.hpFill.scale.x = Math.max(0.001, hpRatio); b.hpFill.position.x = -(1 - hpRatio) * 0.62;
+  if (Math.hypot(b.x-playerState.x, b.z-playerState.z) > zoneRadius) b.hp -= 8 * dt;
+  if (b.hp <= 0) { spawnHitParticles(b.x, 1.5, b.z, 0xef4444); spawnLoot(b.x, b.z, 'medkit'); scene.remove(b.meshObj.root); bots3D.splice(i, 1); kills++; }
+ }
+
+ for (let i = bullets3D.length - 1; i >= 0; i--) {
+  const p = bullets3D[i]; p.mesh.position.x += p.vx * dt; p.mesh.position.z += p.vz * dt; p.life -= dt;
+  let hitWall = colliders.some(c => p.mesh.position.x > c.minX && p.mesh.position.x < c.maxX && p.mesh.position.z > c.minZ && p.mesh.position.z < c.maxZ);
+  if (hitWall) { spawnHitParticles(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, 0xfef08a); p.life = 0; }
+  else if (p.owner === 'player' || p.owner === 'teammate') {
+   for (let j = bots3D.length - 1; j >= 0; j--) {
+    if (Math.hypot(p.mesh.position.x - bots3D[j].x, p.mesh.position.z - bots3D[j].z) < 1.15) {
+     bots3D[j].hp -= p.owner === 'teammate' ? p.damage * 0.55 : p.damage;
+     p.life = 0;
+     if (p.owner === 'player') AudioFX.hit();
+     spawnHitParticles(p.mesh.position.x, 1.4, p.mesh.position.z, 0xff4444);
+     break;
+    }
+   }
+  } else if (Math.hypot(p.mesh.position.x - playerState.x, p.mesh.position.z - playerState.z) < 1.05) {
+   let dmg = 12;
+   if (playerState.armor > 0) { const abs = Math.min(playerState.armor, dmg * 0.5); playerState.armor -= abs; dmg -= abs; }
+   playerState.hp -= dmg; p.life = 0; spawnHitParticles(playerState.x, 1.4, playerState.z, 0xff4444);
+  }
+  if (p.life <= 0) { scene.remove(p.mesh); bullets3D.splice(i, 1); }
+ }
+
+ for (let i = loot3D.length - 1; i >= 0; i--) {
+  const l = loot3D[i]; l.mesh.rotation.y += dt * 2.5; l.mesh.position.y = 0.65 + Math.sin(battleElapsed * 4 + i) * 0.14;
+  if (Math.hypot(playerState.x - l.x, playerState.z - l.z) < 1.8) {
+   if (l.type === 'medkit') playerState.medkits++;
+   else if (l.type === 'armor') playerState.armor = Math.min(100, playerState.armor + 35);
+   else playerState.ammo = playerState.maxAmmo;
+   AudioFX.pickup(); scene.remove(l.mesh); loot3D.splice(i, 1);
+  }
+ }
+
+ for (let i = particles3D.length - 1; i >= 0; i--) {
+  const pt = particles3D[i]; pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt; pt.mesh.position.z += pt.vz * dt; pt.vy -= 18 * dt; pt.life -= dt;
+  if (pt.life <= 0) { scene.remove(pt.mesh); particles3D.splice(i, 1); }
+ }
+
+ const outZone = false;
+ document.getElementById('zoneWarning').style.display = outZone ? 'block' : 'none';
+ if (outZone) playerState.hp -= 10 * dt;
+
+ updateBattleHUD(); drawMinimap();
+ if (playerState.hp <= 0) endBattle(false);
+ else if (bots3D.length === 0) endBattle(true);
+}
+
+// ============================================================================
+// 7. INPUT & MAIN LOOP
+// ============================================================================
+window.addEventListener('keydown', e => {
+ const k = e.key.toLowerCase(); keys[k] = true;
+ if (sceneState === 'battle') { if (k === 'r') triggerReload(); if (k === 'h') triggerHeal(); if (k === ' ') triggerJump(); }
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+canvas.addEventListener('pointermove', e => {
+ if (e.pointerType === 'mouse') { mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1; mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1; }
+});
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && sceneState === 'battle') mouseDown = true; });
+window.addEventListener('pointerup', () => { mouseDown = false; });
+
+const joyZone = document.getElementById('joystickZone'), joyKnob = document.getElementById('joystickKnob');
+let joyTouchId = null;
+joyZone.addEventListener('pointerdown', e => { e.preventDefault(); joyTouchId = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoystick(e); });
+joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyTouchId) updateJoystick(e); });
+function resetJoystick(e) { if (e.pointerId === joyTouchId) { joyTouchId = null; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = 'translate(0px,0px)'; } }
+joyZone.addEventListener('pointerup', resetJoystick); joyZone.addEventListener('pointercancel', resetJoystick);
+function updateJoystick(e) {
+ const rect = joyZone.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, maxR = rect.width * 0.36;
+ let dx = e.clientX - cx, dy = e.clientY - cy; const dist = Math.hypot(dx, dy);
+ if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+ joyKnob.style.transform = `translate(${dx}px,${dy}px)`; joyVec.x = dx / maxR; joyVec.y = dy / maxR;
+}
+
+const fireBtn = document.getElementById('fireBtn');
+fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); mobileFire = true; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => fireBtn.addEventListener(ev, () => { mobileFire = false; }));
+document.getElementById('reloadBtn').addEventListener('pointerdown', e => { e.preventDefault(); triggerReload(); });
+document.getElementById('healBtn').addEventListener('pointerdown', e => { e.preventDefault(); triggerHeal(); });
+document.getElementById('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); triggerJump(); });
+
+let lastTime = 0;
+function animate(time) {
+ requestAnimationFrame(animate);
+ if (!lastTime) lastTime = time;
+ const dt = Math.min((time - lastTime) / 1000, 0.05);
+ lastTime = time;
+
+ if (sceneState === 'lobby') {
+  camera.position.set(0.35, 2.35, 6.2); camera.lookAt(0.35, 1.45, -0.2);
+  const t = time * 0.0025;
+  const entry = Math.min(1, Math.max(0, (time - lobbyEntryStarted) / 1050));
+  const entryEase = 1 - Math.pow(1-entry, 3);
+  if (lobbyLeaderObj) {
+   const leaderTarget = LOBBY_SLOT_TRANSFORMS[0];
+   lobbyLeaderObj.root.scale.setScalar(leaderTarget.scale * entryEase);
+   lobbyLeaderObj.root.position.y = leaderTarget.y - 3.2*(1-entryEase) + Math.sin(t) * 0.025;
+   lobbyLeaderObj.headGroup.rotation.y = Math.sin(t * 0.7) * 0.08;
+   lobbyLeaderObj.rightArm.rotation.x = lobbyEmoteUntil > time ? (-Math.PI * 0.75 + Math.sin(t * 12) * 0.42) : (-Math.PI * 0.42 + Math.sin(t) * 0.03);
+   if (!lobbyDragging) { lobbyRotY += dt * 0.2; lobbyLeaderObj.root.rotation.y = lobbyRotY + (lobbyEmoteUntil > time ? Math.sin(t * 5) * 0.22 : 0); }
+  }
+  lobbySquadObjs.forEach((obj, idx) => {
+   if (!obj) return;
+   const tr = LOBBY_SLOT_TRANSFORMS[idx + 1];
+   const squadEntry = 1 - Math.pow(1-entry, 3);
+   obj.root.scale.setScalar(tr.scale * squadEntry);
+   obj.root.position.y = tr.y - 3.2*(1-squadEntry) + Math.sin(t + idx * 1.4) * 0.02;
+   obj.headGroup.rotation.y = Math.sin(t * 0.65 + idx) * 0.08;
+   if (!lobbyDragging) obj.root.rotation.y = tr.rotY + lobbyRotY * 0.45;
+  });
+  if (lobbyRingMesh) lobbyRingMesh.rotation.z += dt * 0.6;
+ } else if (sceneState === 'battle') {
+  updateBattle(dt);
+ }
+ renderer.render(scene, camera);
+}
+
+
+// 2027 New Year event: permanent free bundle saved with the player's profile.
+function claim2027Bundle(){
+ const bundleName='2027 New Year Legendary Bundle';
+ if(rewards.some(r=>r.name===bundleName)){showToast('🎆 Your 2027 bundle is already claimed!');openPanel('EVENTS');return;}
+ rewards.push(
+  {name:bundleName,emoji:'🎆',type:'outfit'},
+  {name:'2027 Galaxy Jacket',emoji:'🧥',type:'outfit'},
+  {name:'2027 Rocket Backpack',emoji:'🎒',type:'backpack'},
+  {name:'Golden Year AK Skin',emoji:'🔫',type:'weaponSkin'},
+  {name:'2027 Fireworks Emote',emoji:'✨',type:'emote'}
+ );
+ equippedOutfit='2027 Galaxy Jacket';
+ equippedBackpack='2027 Rocket Backpack';
+ saveProgress();updateCurrency();refreshLobbySquadAndUI();AudioFX.pickup();
+ showToast('🎁 FREE 2027 LEGENDARY BUNDLE CLAIMED!');openPanel('EVENTS');
+}
+
+window.onload = () => {
+ loadProgress(); updateCurrency(); buildLobbyScene(); requestAnimationFrame(animate);
+ document.getElementById('loginName').value=playerName;
+ document.querySelector('.profile b').textContent=playerName;
+ document.getElementById('areaButton').textContent=areas[currentArea].name;
+};
+</script>
+</body>
+</html> UPGRATE my game and make it 4k like real game add all thing in my game 4k . give map of bangladesh in my game 5 charecter should look like in picture
